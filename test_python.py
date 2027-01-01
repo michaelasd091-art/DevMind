@@ -21,6 +21,10 @@ class LocalTests(unittest.TestCase):
         data = {"code":"def resolver(lista): return sum(lista)", "tests":tests}
         self.assertTrue(all(row["ok"] for row in json.loads(execute(json.dumps(data)))))
 
+    def test_boolean_is_not_an_index(self):
+        data = {"code":"def resolver(x): return False", "tests":[([1],0)]}
+        self.assertFalse(json.loads(execute(json.dumps(data)))[0]["ok"])
+
     def test_combined_plan(self):
         now = 20000000
         profile = classify([("Não entendi recursão",now)],now)

@@ -1,3 +1,4 @@
+import { enter } from "./test-editor.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -30,10 +31,7 @@ try {
   await click("Projetos");
   await click("Somador de vetores");
   await click("JavaScript");
-  await p.fill(
-    "textarea",
-    "function resolver(nums){return nums.reduce((a,b)=>a+b,0)}",
-  );
+  await enter(p, "function resolver(nums){return nums.reduce((a,b)=>a+b,0)}");
   await click("Executar testes");
   await p.waitForSelector("[role=status]");
   console.log(await p.locator("[role=status]").innerText());

@@ -1,0 +1,240 @@
+.ide {
+  margin: 15px 0;
+  border: 1px solid #363544;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #111119;
+}
+.ideTitle,
+.ideFoot,
+.ideTools,
+.ideButtons,
+.keys,
+.ideTitle span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ideTitle,
+.ideFoot {
+  background: #201e2b;
+  color: #cfc9df;
+  font-size: 12px;
+  gap: 2px;
+  padding: 5px 8px 5px 13px;
+}
+.ideTitle span {
+  font-weight: 600;
+  gap: 7px;
+}
+.ideTitle span svg {
+  color: #b79bff;
+}
+.ideFoot {
+  color: #aba6c0;
+  font-size: 11px;
+  padding: 7px 12px;
+}
+.ide button {
+  justify-content: center;
+  font-size: 13px;
+  gap: 5px;
+  border-radius: 6px;
+}
+.ide button:hover:enabled {
+  color: #d7c1ff;
+  background: #342853;
+}
+.ideButtons button {
+  width: 34px;
+  height: 34px;
+}
+.ideButtons button svg {
+  width: 16px;
+}
+.ideTools,
+.keys {
+  gap: 4px;
+  padding: 6px;
+  background: #191922;
+}
+.ideTools button,
+.keys button {
+  background: #272635;
+  height: 38px;
+  flex: 1;
+  min-width: 0;
+}
+.ideTools button:first-child {
+  flex: 2.3;
+  color: #c9afff;
+}
+.keys {
+  padding-top: 0;
+}
+.keys button {
+  font: 16px monospace;
+  color: #e3d7ff;
+}
+.surface .cm-editor,
+.surface .cm-editor .cm-gutters {
+  background-color: #111119;
+}
+.surface .cm-editor.cm-focused {
+  outline: 0;
+}
+.surface .cm-editor .cm-scroller {
+  line-height: 1.65;
+  font-size: 15px;
+  min-height: 215px;
+  max-height: 42dvh;
+  overscroll-behavior: contain;
+}
+.surface .cm-editor .cm-gutters {
+  font-size: 13px;
+  color: #817d9a;
+  padding-right: 5px;
+}
+.surface .cm-editor .cm-activeLine,
+.surface .cm-editor .cm-activeLineGutter {
+  background: #282338;
+}
+.surface .cm-editor .cm-content {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.surface .cm-editor .cm-content {
+  caret-color: #c29dff;
+}
+.surface .cm-editor .cm-cursor {
+  border-color: #d1adff;
+}
+.surface .cm-editor .cm-tooltip-autocomplete {
+  font-size: 14px;
+  max-width: 78vw;
+}
+.surface .cm-editor .cm-tooltip-autocomplete ul {
+  max-height: 160px;
+}
+.surface .cm-editor .cm-tooltip-autocomplete li[aria-selected="true"] {
+  background: #674aa8;
+}
+.surface .cm-editor .cm-panels .cm-button {
+  display: inline-flex;
+  font-size: 13px;
+  padding: 5px;
+}
+.surface .cm-editor .cm-textfield {
+  width: 140px;
+}
+.inlineProblem {
+  border-top: 1px solid #603645;
+  background: #321e29;
+  padding: 9px;
+  color: #ffa6b4;
+  line-height: 1.45;
+}
+.inlineProblem button {
+  line-height: 1.5;
+  text-align: left;
+  padding: 4px;
+}
+.inlineProblem .link {
+  margin-left: 22px;
+  color: #ebd1ff;
+}
+body:has(.zen) header,
+body:has(.zen) .dock,
+main:has(.zen) > .back {
+  display: none;
+}
+main.wrap:has(.zen) {
+  padding: 6px;
+  width: 100%;
+}
+.zen .surface .cm-editor .cm-scroller {
+  min-height: 52dvh;
+  max-height: 65dvh;
+}
+.zen .coding {
+  padding: 7px;
+  border: none;
+}
+.workbench .coding {
+  margin: 16px 0;
+}
+.workbench .coding .run {
+  margin-left: auto;
+}
+.workbench .coding .run .primary {
+  min-height: 41px;
+}
+.workbench .coding .run button {
+  min-height: 41px;
+  padding: 10px 16px;
+}
+.workbench .output {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.workbench .output p {
+  margin: 9px 0;
+}
+.workbench .output h3 {
+  font-size: 15px;
+}
+.workbench .note {
+  font-size: 13px;
+}
+.workbench details summary {
+  font-size: 14px;
+  line-height: 1.6;
+}
+@media (max-width: 700px) {
+  .workbench .coding {
+    padding: 10px;
+  }
+  .workbench .coding .option {
+    padding: 10px 12px;
+  }
+  .workbench .coding .run button {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .workbench .coding .actions {
+    gap: 6px;
+  }
+  .ide {
+    margin: 10px 0;
+  }
+  .ideButtons button {
+    width: 29px;
+  }
+  .ideTitle {
+    padding: 4px 5px 4px 9px;
+  }
+  .ideTitle span {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .ideTools button {
+    height: 34px;
+  }
+  .keys button {
+    height: 32px;
+  }
+  .surface .cm-editor .cm-scroller {
+    font-size: 14px;
+    min-height: 190px;
+  }
+}
+@media (max-width: 365px) {
+  .ideButtons button {
+    width: 24px;
+  }
+  .ideTitle span svg,
+  .ideTools button:first-child svg {
+    display: none;
+  }
+}

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { IDE } from "./IDE";
+import React, { useRef, useEffect, useState } from "react";
 import {
   Play,
   Lightbulb,
@@ -209,6 +210,12 @@ export function Editor({ s, idx, update, result }) {
     "",
     [],
   ];
+  const active = useRef();
+  const [focus, setFocus] = useState(false);
+  useEffect(() => () => active.current?.abort(), []);
+  function cancel() {
+    active.current?.abort();
+  }
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
   const lang = s.language || "py",
@@ -236,12 +243,23 @@ export function Editor({ s, idx, update, result }) {
     });
   }
   async function test() {
+    if (active.current) return;
+    active.current = new AbortController();
     wait(true);
     fail("");
     try {
-      const items = await execute(code, lang, tests, idx);
-      update({ console: { ...s.console, [key]: items } });
+      const items = await execute(
+        code,
+        lang,
+        tests,
+        idx,
+        active.current.signal,
+      );
       const ok = items.every((i) => i.ok);
+      update({
+        console: { ...s.console, [key]: items },
+        ...(ok ? { working: { ...s.working, [key]: code } } : {}),
+      });
       if (!free) result(idx, ok, true, lang);
       else {
         const err = items[0].error || "";
@@ -262,99 +280,96 @@ export function Editor({ s, idx, update, result }) {
         });
       }
     } catch (e) {
+      if (e.name === "AbortError") {
+        fail("Execução interrompida. Seu código foi mantido.");
+        return;
+      }
+
       fail(
         "Falha ao carregar o interpretador. Verifique se o Android System WebView está atualizado.",
       );
     } finally {
+      active.current = null;
       wait(false);
     }
   }
   const ok = rows.every((r) => r.ok);
   return (
-    <>
-      <h1>{title}</h1>
-      <p>{desc}</p>
+    <div className={"workbench " + (focus ? "zen" : "")}>
+      {!focus && (
+        <>
+          <h1>{title}</h1>
+          {!free && <p>{desc}</p>}
+        </>
+      )}
       <div className="panel coding">
         <div className="between">
           <div className="actions">
             {[
               ["py", "Python"],
               ["js", "JavaScript"],
-            ].map(([key, label]) => (
+            ].map(([value, label]) => (
               <button
-                key={key}
-                className={"option " + (key === lang ? "selected" : "")}
+                key={value}
+                className={"option " + (value === lang ? "selected" : "")}
                 disabled={busy}
-                onClick={() => update({ language: key })}
+                onClick={() => {
+                  fail("");
+                  update({ language: value });
+                }}
               >
                 {label}
               </button>
             ))}
           </div>
-        </div>
-        <textarea
-          disabled={busy}
-          aria-label="Código"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck="false"
-          value={code}
-          onChange={(e) => edit(e.target.value)}
-        />
-        <div className="keyboard">
-          {["    ", "(", ")", "[", "]", "{", "}", ":", "=", '"'].map(
-            (symbol) => (
-              <button
-                key={symbol}
-                disabled={busy}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  const box = e.currentTarget
-                    .closest(".coding")
-                    .querySelector("textarea");
-                  const start = box.selectionStart;
-                  edit(
-                    code.slice(0, start) +
-                      symbol +
-                      code.slice(box.selectionEnd),
-                  );
-                  box.focus();
-                  requestAnimationFrame(() =>
-                    box.setSelectionRange(
-                      start + symbol.length,
-                      start + symbol.length,
-                    ),
-                  );
-                }}
-              >
-                {symbol.trim() || "↹"}
-              </button>
-            ),
-          )}
-        </div>
-        <div className="actions">
-          <button className="primary" onClick={test} disabled={busy}>
-            <Play />
-            {busy
-              ? "Executando…"
-              : free
-                ? "Executar código"
-                : "Executar testes"}
-          </button>
           <small>
             {free
-              ? "Rascunho automático"
+              ? "Salvo localmente"
               : s.solved.includes(idx)
                 ? "Concluído"
                 : "+200 XP"}
           </small>
         </div>
+        <IDE
+          key={key}
+          code={code}
+          lang={lang}
+          busy={busy}
+          onEdit={edit}
+          onRun={test}
+          focus={focus}
+          toggleFocus={() => setFocus((v) => !v)}
+          last={s.working?.[key]}
+          problem={rows.find((row) => row.error)}
+        />
+        <div className="actions">
+          <small>
+            {busy ? "Executando…" : py ? "Python 3 · local" : "QuickJS · local"}
+          </small>
+          <div className="run">
+            {busy ? (
+              <button className="option" onClick={cancel}>
+                Interromper
+              </button>
+            ) : (
+              <button className="primary" onClick={test}>
+                <Play />
+                {free ? "Executar código" : "Executar testes"}
+              </button>
+            )}
+          </div>
+        </div>
         {error && <p>{error}</p>}
         {rows.length > 0 && (
-          <div role="status">
-            <hr />
+          <div role="status" className="output">
             <h3>
               {ok ? (free ? "Saída" : "Projeto concluído!") : "Vamos corrigir"}
+              {!free &&
+                " · " +
+                  rows.filter((r) => r.ok).length +
+                  "/" +
+                  tests.length +
+                  " testes"}
             </h3>
             {rows.map((r, i) => (
               <div key={i}>
@@ -385,7 +400,28 @@ export function Editor({ s, idx, update, result }) {
           </div>
         )}
       </div>
-      {!free && (
+      {!focus && (
+        <details className="panel">
+          <summary>Como usar a IDE</summary>
+          {free && <p>{desc}</p>}
+          <p>
+            {py
+              ? "Depois de def, if ou for, termine o cabeçalho com dois-pontos e pressione Enter. A próxima linha começa com quatro espaços."
+              : "Pressione Enter entre as chaves para criar uma linha com dois espaços de recuo."}
+          </p>
+          <p>
+            Toque em Sugerir para inserir um exemplo ou completar um nome. Use a
+            lupa para buscar e substituir, e o relógio para recuperar a última
+            versão que passou nos testes ou rodou sem erro. Desfazer reverte a
+            recuperação.
+          </p>
+          <p>
+            Com teclado físico, use Ctrl + Enter para executar, Ctrl + Espaço
+            para sugestões e Ctrl + / para comentar.
+          </p>
+        </details>
+      )}
+      {!free && !focus && (
         <article className="panel">
           <div className="label">
             <Lightbulb /> ORIENTADOR
@@ -399,6 +435,6 @@ export function Editor({ s, idx, update, result }) {
           </button>
         </article>
       )}
-    </>
+    </div>
   );
 }

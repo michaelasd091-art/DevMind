@@ -1,3 +1,6 @@
+import { mkdirSync } from "node:fs";
+mkdirSync("../scratch",{recursive:true});
+import { enter, contents } from "./test-editor.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -27,9 +30,9 @@ const go = async (path) => {
 const click = (t) => p.getByText(t, { exact: true }).last().click();
 const snap = async (n) => p.screenshot({ path: "../scratch/" + n + ".png" });
 async function exercise(code, pattern, free = true) {
-  await p.fill("textarea", code);
+  await enter(p, code);
   await click(free ? "Executar código" : "Executar testes");
-  const status = p.locator("[role=status]");
+  const status = p.locator(".output");
   await status.waitFor();
   console.log(await status.innerText());
   assert.match(await status.innerText(), pattern);
@@ -47,7 +50,8 @@ try {
   await exercise("console.log(42)", /42/);
   await exercise("let x=1;\nconsole.log(abc)", /ReferenceError/);
   await p.reload();
-  assert.equal(await p.inputValue("textarea"), "let x=1;\nconsole.log(abc)");
+  await p.waitForSelector(".cm-line");
+  assert.equal(await contents(p), "let x=1;\nconsole.log(abc)");
   await go("projeto/0");
   await exercise(
     "function resolver(nums){return nums.reduce((a,b)=>a+b,0)}",

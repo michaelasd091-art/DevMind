@@ -1,5 +1,5 @@
 let idlePython;
-export function execute(code, lang, tests, idx) {
+export function execute(code, lang, tests, idx, signal) {
   return new Promise((resolve, reject) => {
     const worker =
       lang === "py"
@@ -9,7 +9,14 @@ export function execute(code, lang, tests, idx) {
           });
     if (lang === "py") idlePython = null;
     let timer;
+    function cancel() {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(new DOMException("Interrompido", "AbortError"));
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
     function finish(value, error) {
+      signal?.removeEventListener("abort", cancel);
       clearTimeout(timer);
       worker.onmessage = null;
       worker.onerror = null;
