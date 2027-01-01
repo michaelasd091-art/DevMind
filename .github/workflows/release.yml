@@ -1,0 +1,132 @@
+# Publica o APK no GitHub Releases quando uma tag v* é enviada.
+# A chave de assinatura é guardada em secrets DEVMIND_KEYSTORE_B64 e
+# DEVMIND_KEYSTORE_PASS. Sem esses secrets o workflow apenas compila e
+# guarda o APK como artefato, sem assinar nem publicar.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da versão (ex.: v1.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Conferir se a chave de assinatura está configurada
+        id: key
+        env:
+          KEY_B64: ${{ secrets.DEVMIND_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar SDK, build-tools e ECJ
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          curl -fsSL -o "$ANDROID_HOME/ecj.jar" \
+            https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar
+
+      - name: Preparar chave de assinatura
+        if: steps.key.outputs.ok == 'true'
+        env:
+          KEY_B64: ${{ secrets.DEVMIND_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.DEVMIND_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEY_PASS" ]; then
+            echo "Secret DEVMIND_KEYSTORE_PASS ausente." >&2
+            exit 1
+          fi
+          mkdir -p ~/.devmind
+          printf '%s' "$KEY_B64" | base64 -d > ~/.devmind/app.p12
+          printf '%s' "$KEY_PASS" > ~/.devmind/password
+          chmod 600 ~/.devmind/password
+
+      - name: Exigir chave de assinatura
+        if: steps.key.outputs.ok != 'true'
+        run: |
+          echo "Configure os secrets DEVMIND_KEYSTORE_B64 e DEVMIND_KEYSTORE_PASS para publicar uma release assinada com a mesma chave." >&2
+          exit 1
+
+      - name: Compilar web e APK
+        env:
+          BUILD_TOOLS: ${{ env.ANDROID_HOME }}/build-tools/35.0.0
+          ANDROID_JAR: ${{ env.ANDROID_HOME }}/platforms/android-35/android.jar
+        run: |
+          npm ci
+          python3 android/build.py
+
+      - name: Renomear e calcular SHA-256
+        id: apk
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mv ../DevMind.apk "DevMind-$VERSION.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          sha256sum "DevMind-$VERSION.apk" | tee SHA256.txt
+          echo "sha=$(cut -d' ' -f1 SHA256.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Resumo das alterações
+        if: steps.key.outputs.ok == 'true'
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          if [ -n "$PREV" ]; then
+            git log --pretty='- %s' "$PREV".."$TAG"
+          else
+            git log --pretty='- %s' -n 5 "$TAG"
+          fi > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Criar release e anexar APK
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          VERSION="${{ steps.apk.outputs.version }}"
+          SHA="${{ steps.apk.outputs.sha }}"
+          REPO="${{ github.repository }}"
+          {
+            echo "**Baixar:** https://github.com/$REPO/releases/download/$TAG/DevMind-$VERSION.apk"
+            echo
+            echo "SHA-256 do APK: \`$SHA\`"
+            echo
+            echo "### O que mudou"
+            echo
+            cat RELEASE_NOTES.md
+          } > RELEASE_NOTES.final.md
+          gh release create "$TAG" "DevMind-$VERSION.apk" \
+            --title "DevMind $VERSION" \
+            --notes-file RELEASE_NOTES.final.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DevMind-apk
+          path: DevMind-*.apk

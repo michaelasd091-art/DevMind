@@ -36,6 +36,10 @@ Instale o SDK Android com a plataforma 35 e build-tools 35.0.0, Java 21 e o comp
 
 O APK sai na pasta acima da raiz do projeto. O script cria uma chave de assinatura local em ~/.devmind na primeira execução. Proteja essa pasta e reutilize-a para atualizar as suas próprias compilações. O ZIP não inclui chaves. Uma compilação com outra assinatura não pode atualizar uma instalação anterior no mesmo aparelho.
 
+## Publicar uma versão
+
+As versões são publicadas no GitHub Releases pelo script `scripts/publish-release.sh`, que compila, valida o APK, cria a tag e a release, anexa o APK e atualiza o branch `downloads` com o `SHA256SUMS`. Sem `--apply`, o script só mostra o plano. O passo a passo está em [docs/PUBLICAR.md](PUBLICAR.md).
+
 ## Capturas e apresentação
 
 O teste ide-test.mjs recria as capturas em docs usando uma sessão de teste. O teste mobile.mjs salva imagens de diagnóstico em ../scratch. Com ReportLab e fontes DejaVu no Linux, execute python3 docs/apresentar.py na raiz para gerar o PDF.
