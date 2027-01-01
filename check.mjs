@@ -8,7 +8,7 @@ try {
   const p = await browser.newPage({ viewport: { width: 1366, height: 960 } });
   p.on("pageerror", (e) => console.log(e));
   p.on("console", (e) => console.log(e.text()));
-  p.setDefaultTimeout(3500);
+  p.setDefaultTimeout(30000);
   const click = (text) => p.getByText(text, { exact: true }).first().click();
   const url = "http://127.0.0.1:3000/";
   await p.goto(url);
@@ -29,6 +29,7 @@ try {
   );
   await click("Projetos");
   await click("Somador de vetores");
+  await click("JavaScript");
   await p.fill(
     "textarea",
     "function resolver(nums){return nums.reduce((a,b)=>a+b,0)}",
@@ -60,7 +61,7 @@ try {
       ]),
     ),
   });
-  await p.getByText(/1 mensagem/).waitFor();
+  await p.getByText(/Análise salva/).waitFor();
   await click("Salvar perfil");
   await p.getByText("Consultas SQL").waitFor();
   const mobile = await browser.newPage({

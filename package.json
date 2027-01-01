@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node check.mjs",
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "prebuild": "node prepare.mjs",
+    "predev": "node prepare.mjs"
   },
   "keywords": [],
   "author": "",
@@ -15,9 +17,11 @@
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/space-grotesk": "^6.0.2",
+    "acorn": "^8.19.2",
     "lucide-react": "^1.98.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
+    "pyodide": "^0.27.7",
     "quickjs-emscripten": "^0.32.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

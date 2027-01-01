@@ -21,7 +21,8 @@ import {
   Play,
   RotateCcw,
   SquareTerminal,
-  Upload,
+  BrainCircuit,
+  User as SettingsIcon,
   Pencil,
   Menu,
   X,
@@ -32,6 +33,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
 import { tracks, lessons, projects, lessonFor } from "./data";
+import { Coach, Plan, HistoryImport, Editor } from "./Coach";
+import { priorities } from "./services";
 import Pixel from "./Pixel";
 const nav = [
   ["Início", House],
@@ -39,6 +42,7 @@ const nav = [
   ["Laboratório", FlaskConical],
   ["Projetos", FolderCode],
   ["Revisões", History],
+  ["Orientador", BrainCircuit],
 ];
 const key = "devmind-v1";
 const day = (delta = 0, now = new Date()) => {
@@ -74,6 +78,25 @@ const blank = {
   reviews: {},
   current: null,
 };
+function stored(key, initial) {
+  const [v, save] = state(() => {
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved != null) return JSON.parse(saved);
+    } catch {}
+    return typeof initial === "function" ? initial() : initial;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+    } catch {}
+  }, [key, v]);
+  return [v, save];
+}
+try {
+  if (!location.hash && localStorage.getItem("page"))
+    history.replaceState(null, "", "#" + localStorage.getItem("page"));
+} catch {}
 function read() {
   try {
     return JSON.parse(localStorage.getItem(key)) || blank;
@@ -86,6 +109,31 @@ function App() {
     [page, route] = state(location.hash.slice(1) || "inicio"),
     [menu, toggle] = state(false),
     [blocked, warn] = state(false);
+  const [plan, rank] = state([]);
+  useEffect(() => {
+    let active = true;
+    if (!s.profile && !s.attempts.length && !s.practice?.length) {
+      rank([]);
+      return;
+    }
+    priorities(s)
+      .then((v) => {
+        if (active) rank(v);
+      })
+      .catch(() => {
+        if (active) rank([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [s.profile, s.attempts, s.practice]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("page", page);
+    } catch {
+      warn(true);
+    }
+  }, [page]);
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(s));
@@ -122,13 +170,18 @@ function App() {
   const pending = order
     .flatMap((i) => lessons.slice(i * 3, i * 3 + 3))
     .filter((l) => !s.done.includes(l.id));
-  const mission = lessons[s.current] || due[0] || pending[0] || lessons[0];
+  const mission =
+    lessons[s.current] ||
+    due[0] ||
+    lessons[plan[0]?.topic] ||
+    pending[0] ||
+    lessons[0];
   function start(id) {
     update({ current: id });
     go("missao/" + id);
   }
-  function result(id, ok, project = false) {
-    const log = { date: today(), id, project, ok };
+  function result(id, ok, project = false, lang = null) {
+    const log = { date: today(), at: Date.now() / 1000, id, project, ok, lang };
     const data = { attempts: [...s.attempts, log] };
     if (project) {
       if (ok) data.solved = [...new Set([...s.solved, id])];
@@ -336,6 +389,20 @@ function App() {
     );
   }
   function content() {
+    if (path === "orientador")
+      return (
+        <>
+          {back()}
+          <Plan {...{ plan, s, go, start }} />
+        </>
+      );
+    if (path === "editor")
+      return (
+        <>
+          {back("projetos", "Projetos")}
+          <Editor {...{ s, update, result }} />
+        </>
+      );
     if (path === "trilhas")
       return (
         <>
@@ -365,7 +432,7 @@ function App() {
           <Lesson
             key={idx}
             lesson={lessonFor(idx, s.reviews[idx]?.variant)}
-            {...{ result, go }}
+            {...{ result, go, s, update }}
             done={s.done.includes(idx)}
             next={pending.find((l) => l.id !== idx)}
             start={start}
@@ -378,10 +445,20 @@ function App() {
         <>
           <h1>Projetos</h1>
           <p>
-            Escreva funções em JavaScript e passe nos testes para ganhar 200 XP
-            por projeto.
+            Escreva funções em Python ou JavaScript e passe nos testes para
+            ganhar 200 XP por projeto.
           </p>
           <div className="list">
+            <button className="row" onClick={() => go("editor")}>
+              <span className="tile">
+                <CodeXml />
+              </span>
+              <div className="grow">
+                <strong>Editor livre</strong>
+                <small>Executar e detectar erros</small>
+              </div>
+              <ChevronRight />
+            </button>
             {projects.map(([title, , , , , t], i) => (
               <button
                 className="row"
@@ -398,7 +475,7 @@ function App() {
                     {tracks[t][0]} •{" "}
                     {s.solved.includes(i)
                       ? "Concluído"
-                      : s.code[i]
+                      : s.code[i] || s.code[i + "-py"] || s.code[i + "-js"]
                         ? "Em andamento"
                         : "Começar"}
                   </small>
@@ -551,6 +628,7 @@ function App() {
                 "laboratorio",
                 "projetos",
                 "revisoes",
+                "orientador",
               ][i];
               return (
                 <button
@@ -594,19 +672,41 @@ function App() {
       </header>
       <main className={"wrap " + (path === "inicio" ? "" : "inner")}>
         {blocked && (
-          <p>O navegador bloqueou o salvamento. O progresso será temporário.</p>
+          <p>O armazenamento está indisponível. O progresso será temporário.</p>
         )}
         {content()}
       </main>
+      <div className="dock">
+        {[
+          ["inicio", "Início", House],
+          ["trilhas", "Trilhas", Layers],
+          ["editor", "Editor", CodeXml],
+          ["orientador", "Orientador", BrainCircuit],
+          ["perfil", "Perfil", SettingsIcon],
+        ].map(([slug, title, Icon]) => (
+          <button
+            key={slug}
+            className={slug === active ? "chosen" : ""}
+            onClick={() => go(slug)}
+          >
+            <Icon />
+            {title}
+          </button>
+        ))}
+      </div>
     </>
   );
 }
-function Lesson({ lesson, result, go, done, next, start }) {
+function Lesson({ lesson, result, go, done, next, start, s, update }) {
   const [l] = state(lesson);
-  const [choice, pick] = state(null),
+  const prefix = "task-" + l.id + "-" + (s.reviews[l.id]?.variant || 0);
+  const [task] = state(prefix);
+  const [choice, pick] = stored(task + "choice", null),
     [feedback, show] = state(null),
-    [hint, help] = state(0);
-  const [order] = state(() => [0, 1, 2].sort(() => Math.random() - 0.5));
+    [hint, help] = stored(task + "hint", 0);
+  const [order] = stored(task + "order", () =>
+    [0, 1, 2].sort(() => Math.random() - 0.5),
+  );
   const hints = [
     "Qual parte do enunciado determina o resultado?",
     l.hint,
@@ -684,6 +784,9 @@ function Lesson({ lesson, result, go, done, next, start }) {
                 className="primary"
                 disabled={choice === null || feedback === false}
                 onClick={() => {
+                  if (!choice) {
+                    help(0);
+                  }
                   result(l.id, !choice);
                   show(!choice);
                 }}
@@ -702,52 +805,20 @@ function Lesson({ lesson, result, go, done, next, start }) {
           )}
         </div>
       </article>
+      <Coach
+        lesson={l}
+        wrong={feedback === false ? l.options[choice] : null}
+        s={s}
+        update={update}
+      />
     </>
   );
 }
 function Profile({ s, update, go }) {
-  const [msg, set] = state("");
-  async function analyze(file) {
-    if (!file) return;
-    try {
-      set("Analisando…");
-      const json = JSON.parse(await file.text());
-      if (!Array.isArray(json)) throw Error();
-      const scores = tracks.map(() => 0);
-      let count = 0;
-      for (const chat of json)
-        for (const node of Object.values(chat.mapping || {})) {
-          const m = node?.message;
-          if (m?.author?.role !== "user" || !Array.isArray(m.content?.parts))
-            continue;
-          const text = m.content.parts
-            .filter((v) => typeof v === "string")
-            .join(" ")
-            .toLowerCase();
-          count++;
-          tracks.forEach((t, i) => {
-            if (t[2].split("|").some((k) => text.includes(k))) scores[i]++;
-          });
-        }
-      if (!count) throw Error();
-      update({ scores, current: null });
-      set(
-        count +
-          (count === 1 ? " mensagem analisada. " : " mensagens analisadas. ") +
-          (scores.some(Boolean)
-            ? "Suas trilhas foram reordenadas."
-            : "Nenhum tema identificado."),
-      );
-    } catch {
-      set(
-        "Não foi possível ler o histórico. Selecione o arquivo conversations.json extraído da exportação do ChatGPT.",
-      );
-    }
-  }
   return (
     <>
       <h1>Meu perfil</h1>
-      <p>Seus dados ficam salvos neste navegador.</p>
+      <p>Seus dados ficam salvos neste aparelho.</p>
       <form
         className="panel"
         onSubmit={(e) => {
@@ -761,11 +832,20 @@ function Profile({ s, update, go }) {
       >
         <label>
           Como quer ser chamado?
-          <input name="nickname" maxLength="24" defaultValue={s.name} />
+          <input
+            name="nickname"
+            onChange={(e) => update({ name: e.target.value.trim() || "dev" })}
+            maxLength="24"
+            defaultValue={s.name}
+          />
         </label>
         <label>
           Meta semanal
-          <select name="goal" defaultValue={s.goal}>
+          <select
+            name="goal"
+            onChange={(e) => update({ goal: +e.target.value })}
+            defaultValue={s.goal}
+          >
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
               <option key={d} value={d}>
                 {d} {d === 1 ? "dia" : "dias"} com pelo menos um acerto
@@ -775,138 +855,21 @@ function Profile({ s, update, go }) {
         </label>
         <button className="primary">Salvar perfil</button>
       </form>
-      <article className="panel">
-        <h2>DNA de aprendizado</h2>
-        <p>
-          Importe o arquivo conversations.json da sua exportação do ChatGPT. O
-          DevMind conta mensagens suas com palavras-chave de cada trilha para
-          priorizar seus interesses. A análise ocorre no navegador e só as
-          contagens são salvas.
-        </p>
-        <label className="upload">
-          <Upload />
-          Importar histórico
-          <input
-            type="file"
-            accept=".json"
-            onChange={(e) => analyze(e.target.files[0])}
-          />
-        </label>
-        <p role="status">{msg}</p>
-        {s.scores.length > 0 && (
-          <>
-            {s.scores.map((n, i) => (
-              <p key={i}>
-                {tracks[i][0]} • {n}
-              </p>
-            ))}
-            <button
-              className="link"
-              onClick={() => {
-                update({ scores: [] });
-                set("Contagens removidas.");
-              }}
-            >
-              Remover análise
-            </button>
-          </>
-        )}
-      </article>
-    </>
-  );
-}
-function Editor({ s, idx, update, result }) {
-  const [title, desc, params, tests, hint] = projects[idx];
-  const [rows, show] = state([]),
-    [busy, wait] = state(false),
-    [error, fail] = state("");
-  const code =
-    s.code[idx] ??
-    "function resolver(" +
-      params +
-      ") {\n  // Escreva sua solução aqui\n  return undefined;\n}";
-  function edit(v) {
-    show([]);
-    update({ code: { ...s.code, [idx]: v } });
-  }
-  async function test() {
-    wait(true);
-    fail("");
-    try {
-      const { run } = await import("./runner");
-      const items = await run(code, tests, idx === 2);
-      show(items);
-      result(
-        idx,
-        items.every((i) => i.ok),
-        true,
-      );
-    } catch (e) {
-      fail(
-        "Não foi possível iniciar o ambiente JavaScript. Tente recarregar a página.",
-      );
-    } finally {
-      wait(false);
-    }
-  }
-  return (
-    <>
-      <h1>{title}</h1>
-      <p>{desc}</p>
-      <div className="panel">
-        <div className="between">
-          <span className="label">
-            <CodeXml /> JAVASCRIPT
-          </span>
-          <small>{s.solved.includes(idx) ? "Concluído" : "+200 XP"}</small>
-        </div>
-        <textarea
-          disabled={busy}
-          aria-label="Código"
-          value={code}
-          spellCheck="false"
-          onChange={(e) => edit(e.target.value)}
-        />
-        <div className="actions">
-          <button className="primary" onClick={test} disabled={busy}>
-            <Play />
-            {busy ? "Testando…" : "Executar testes"}
-          </button>
-          <details>
-            <summary>Dica</summary>
-            <p>{hint}</p>
-          </details>
-        </div>
-        {error && <p>{error}</p>}
-        {rows.length > 0 && (
-          <div role="status">
-            <hr />
-            <h3>
-              {rows.every((i) => i.ok)
-                ? "Projeto concluído!"
-                : "Revise sua função"}
-            </h3>
-            {rows.map((row, i) => (
-              <p className={row.ok ? "success" : "error"} key={i}>
-                <code>
-                  {row.call} → {row.error || row.actual}
-                </code>{" "}
-                {row.ok ? "✓" : row.error ? "" : "• Esperado: " + row.expected}
-              </p>
-            ))}
-          </div>
-        )}
-      </div>
+      <HistoryImport {...{ s, update }} />
     </>
   );
 }
 function Lab() {
-  const [mode, change] = state(Number(location.hash.split("/")[1]) || 0),
-    [pos, step] = state(0),
-    [target, set] = state(16),
-    [stack, push] = state([3, 8]),
-    [value, input] = state(5),
-    [message, log] = state("O último item está no topo.");
+  const labKey = "lab-" + location.hash;
+  const [mode, change] = stored(
+      labKey + "mode",
+      Number(location.hash.split("/")[1]) || 0,
+    ),
+    [pos, step] = stored(labKey + "step", 0),
+    [target, set] = stored(labKey + "set", 16),
+    [stack, push] = stored(labKey + "push", [3, 8]),
+    [value, input] = stored(labKey + "input", 5),
+    [message, log] = stored(labKey + "log", "O último item está no topo.");
   const list = [2, 5, 8, 12, 16, 23, 38],
     frames = [];
   let a = 0,

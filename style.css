@@ -807,3 +807,90 @@ input[type="number"] {
     padding: 12px;
   }
 }
+.dock {
+  display: none;
+}
+.coach {
+  background: linear-gradient(125deg, #261d40, #191920);
+}
+.coach .option,
+.coding .option {
+  font-size: 14px;
+  padding: 10px 14px;
+}
+.coding textarea {
+  font-size: 16px;
+  min-height: 245px;
+  white-space: pre;
+  overflow: auto;
+}
+.coding code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reading {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+}
+@media (max-width: 1160px) {
+  nav {
+    gap: 14px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 960px) {
+  .dock {
+    position: fixed;
+    z-index: 3;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-evenly;
+    background: #17171ffb;
+    border-top: 1px solid #33303f;
+    padding: 11px 0 13px;
+  }
+  .dock button {
+    flex-direction: column;
+    color: #afadbf;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .dock svg {
+    height: 21px;
+    width: 21px;
+  }
+  .dock .chosen {
+    color: #bca2ff;
+  }
+  main.wrap {
+    padding-bottom: 108px;
+  }
+  .panel {
+    min-width: 0;
+  }
+  .coding {
+    padding: 15px;
+  }
+}
+.keyboard {
+  display: flex;
+  margin: -10px 0 18px;
+  gap: 3px;
+}
+.keyboard button {
+  flex: 1;
+  justify-content: center;
+  background: #2d2b39;
+  border-radius: 5px;
+  padding: 9px 0;
+  font: 15px monospace;
+  color: #d7caff;
+}
+.keyboard button:active {
+  background: #5d4f81;
+}

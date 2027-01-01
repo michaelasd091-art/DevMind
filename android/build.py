@@ -1,0 +1,48 @@
+"""Build a self-contained APK using Android 35 build tools and ECJ."""
+import os
+from pathlib import Path
+from subprocess import run
+from zipfile import ZipFile, ZIP_DEFLATED
+from tempfile import TemporaryDirectory
+import secrets
+
+root = Path(__file__).resolve().parents[1]
+os.chdir(root)
+sdk = Path(os.getenv("ANDROID_HOME",root.parent/"scratch/sdk")).resolve()
+tools = Path(os.getenv("BUILD_TOOLS",sdk/"android-15"))
+platform = Path(os.getenv("ANDROID_JAR",sdk/"android-35/android.jar"))
+apk = root.parent/"DevMind.apk"
+keys = Path(os.getenv("DEVMIND_KEYS",Path.home()/".devmind"))
+keys.mkdir(mode=0o700,parents=True,exist_ok=True)
+store = keys/"app.p12"
+pw = keys/"password"
+def cmd(*args):
+    run([str(a) for a in args], check=True)
+
+cmd("npm","run","build")
+with TemporaryDirectory() as temp:
+    tmp=Path(temp)
+    res=tmp/"res.zip"
+    raw=tmp/"raw.apk"
+    dex=tmp/"dex"
+    dex.mkdir()
+    cmd(tools/"aapt2","compile","--dir","android/res","-o",res)
+    cmd(tools/"aapt2","link","-o",raw,"--manifest","android/AndroidManifest.xml",
+        "-I",platform,"--min-sdk-version","28","--target-sdk-version","35",res)
+    cmd("java","-jar",sdk/"ecj.jar","-1.8","-proc:none","-bootclasspath",str(platform)+os.pathsep+str(tools/"core-lambda-stubs.jar"),
+        "-d",tmp,"android/MainActivity.java")
+    cmd(tools/"d8","--lib",platform,"--min-api","28","--output",dex,*tmp.rglob("*.class"))
+    with ZipFile(raw,"a",compression=ZIP_DEFLATED) as out:
+        out.write(dex/"classes.dex","classes.dex")
+        for file in Path("dist").rglob("*"):
+            if file.is_file():
+                out.write(file,"assets/"+str(file.relative_to("dist")))
+    cmd(tools/"zipalign","-f","4",raw,tmp/"aligned.apk")
+    if not store.exists():
+        pw.write_text(secrets.token_urlsafe(32))
+        pw.chmod(0o600)
+        cmd("keytool","-genkeypair","-alias","devmind","-keystore",store,"-storepass:file",pw,
+            "-keyalg","RSA","-keysize","3072","-validity","10000","-dname","CN=DevMind")
+    cmd(tools/"apksigner","sign","--ks",store,"--ks-pass","file:"+str(pw),"--out",apk,tmp/"aligned.apk")
+    cmd(tools/"apksigner","verify","--verbose",apk)
+    cmd(tools/"zipalign","-c","4",apk)

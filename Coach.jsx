@@ -1,0 +1,404 @@
+import React, { useState } from "react";
+import {
+  Play,
+  Lightbulb,
+  ChevronRight,
+  ArrowRight,
+  BrainCircuit,
+  MessageCircleQuestion,
+  Upload,
+} from "lucide-react";
+import { lessons, projects, tracks } from "./data";
+import { ask, execute, analyzeHistory } from "./services";
+export function Coach({ lesson, wrong, s, update }) {
+  const [busy, wait] = useState(false);
+  const [err, error] = useState("");
+  const id = lesson.id;
+  async function teach(action) {
+    wait(true);
+    error("");
+    try {
+      const text = await ask({ op: "guide", action, lesson, wrong });
+      update({
+        guidance: { ...s.guidance, [id]: { text, question: lesson.question } },
+      });
+    } catch {
+      error("O orientador não carregou. Reabra o aplicativo.");
+    } finally {
+      wait(false);
+    }
+  }
+  const note = s.guidance?.[id];
+  return (
+    <section className="coach panel">
+      <div className="label">
+        <MessageCircleQuestion /> ORIENTADOR
+      </div>
+      <p aria-live="polite">
+        {busy
+          ? "Preparando orientação…"
+          : err ||
+            (note?.question === lesson.question
+              ? note.text
+              : wrong
+                ? "Quer uma pista para rever sua resposta?"
+                : "Escolha como quer trabalhar esta questão.")}
+      </p>
+      <div className="actions">
+        {[
+          ["hint", wrong ? "Rever meu erro" : "Dar uma pista"],
+          ["example", "Outro exemplo"],
+          ["explain", "Explicar conceito"],
+          ["solve", "Ver solução"],
+        ].map(([id, title]) => (
+          <button
+            key={id}
+            className="option"
+            disabled={busy}
+            onClick={() => teach(id)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+export function Plan({ plan, s, go, start }) {
+  return (
+    <>
+      <h1>Orientador</h1>
+      <p>O que praticar agora, com base nas suas dúvidas e tentativas.</p>
+      <section className="panel">
+        <div className="label">
+          <BrainCircuit /> PLANO DE ESTUDO
+        </div>
+        <p>
+          Considero dúvidas dos 90 dias anteriores à importação e até seis
+          tentativas por assunto dos últimos 30 dias. Dois acertos seguidos
+          retiram o tema desta lista.
+        </p>
+        {plan.length === 0 && (
+          <p>
+            Sem sinais recentes suficientes. Resolva uma missão ou importe suas
+            conversas para encontrar pontos de revisão.
+          </p>
+        )}
+        <div className="list">
+          {plan.map(({ topic, recent, errors }) => (
+            <button key={topic} className="row" onClick={() => start(topic)}>
+              <div className="grow">
+                <strong>{lessons[topic].title}</strong>
+                <small>Indícios nas conversas • {recent}</small>
+                <small>Erros no app • {errors}</small>
+              </div>
+              <ChevronRight />
+            </button>
+          ))}
+        </div>
+        <button className="link" onClick={() => go("perfil")}>
+          <Upload />
+          {s.profile ? "Ver análise do histórico" : "Importar conversas"}
+        </button>
+      </section>
+      <h2>Praticar com código</h2>
+      <p>Teste suas ideias e receba ajuda com os erros.</p>
+      <button className="primary" onClick={() => go("editor")}>
+        Abrir editor <ArrowRight />
+      </button>
+    </>
+  );
+}
+export function HistoryImport({ s, update }) {
+  const [msg, set] = useState("");
+  const [busy, wait] = useState(false);
+  async function analyze(file) {
+    if (!file) return;
+    wait(true);
+    set("Abrindo o arquivo…");
+    try {
+      const profile = await analyzeHistory(file, (n) =>
+        set(n + " mensagens lidas…"),
+      );
+      const scores = tracks.map((_, i) =>
+        profile.topics.slice(i * 3, i * 3 + 3).reduce((a, b) => a + b, 0),
+      );
+      update({ profile, scores });
+      set("Análise salva. Veja o plano no Orientador.");
+    } catch (e) {
+      set(
+        "Não consegui ler o histórico. Selecione o JSON de conversas extraído do ZIP, com as mensagens do ChatGPT.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <article className="panel">
+      <h2>DNA de aprendizado</h2>
+      <p>
+        Selecione conversations.json ou conversas.json. Só leio suas mensagens.
+        Procuro termos de estudo e sinais de dificuldade, como “não entendi” ou
+        “deu erro”. Salvo contagens e datas neste aparelho. A estimativa pode
+        errar.
+      </p>
+      <label className="upload">
+        <Upload />
+        Importar histórico
+        <input
+          disabled={busy}
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => {
+            analyze(e.target.files[0]);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      <p role="status">{msg}</p>
+      {s.profile && (
+        <>
+          <h3>{s.profile.count} mensagens analisadas</h3>
+          <p>
+            Por lição, veja menções, possíveis dúvidas e quantas dessas dúvidas
+            são recentes.
+          </p>
+          {lessons
+            .filter((l) => s.profile.topics[l.id])
+            .map(({ id, title }) => (
+              <div className="reading" key={id}>
+                <strong>{title}</strong>
+                <small>
+                  {s.profile.topics[id]} menções · {s.profile.signals[id]}{" "}
+                  dúvidas · {s.profile.recent[id]} recentes
+                </small>
+              </div>
+            ))}
+          <div className="actions">
+            <button
+              className="link"
+              onClick={() => (location.hash = "orientador")}
+            >
+              Ver plano <ArrowRight />
+            </button>
+            <button
+              className="link"
+              onClick={() => {
+                update({ profile: null, scores: [] });
+                set("Análise removida.");
+              }}
+            >
+              Remover análise
+            </button>
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
+const hints = [
+  "Inicie total = 0. Percorra a lista com for n in numeros: e some cada n antes de retornar total.",
+  "Crie uma lista vazia. Use append para adicionar ações e pop para desfazer quando houver itens.",
+  "Use inicio e fim. Calcule meio = (inicio + fim) // 2 e reduza o intervalo até localizar o alvo ou esgotar a lista.",
+];
+export function Editor({ s, idx, update, result }) {
+  const free = idx == null;
+  const [title, desc, params, tests, hint] = projects[idx] || [
+    "Editor livre",
+    "Execute trechos de Python ou JavaScript. Use print() ou console.log() para ver a saída. A primeira execução do Python pode levar alguns segundos.",
+    "",
+    [],
+  ];
+  const [busy, wait] = useState(false),
+    [error, fail] = useState("");
+  const lang = s.language || "py",
+    py = lang === "py";
+  const key = (free ? "livre" : idx) + "-" + lang;
+  const rows = s.console?.[key] || [];
+  const code =
+    s.code[key] ??
+    (!py && !free ? s.code[idx] : undefined) ??
+    (free
+      ? py
+        ? "for i in range(3):\n    print(i)"
+        : "for (let i = 0; i < 3; i++) {\n  console.log(i);\n}"
+      : py
+        ? "def resolver(" +
+          params +
+          "):\n    # Escreva sua solução aqui\n    return None"
+        : "function resolver(" +
+          params +
+          ") {\n  // Escreva sua solução aqui\n  return undefined;\n}");
+  function edit(v) {
+    update({
+      code: { ...s.code, [key]: v },
+      console: { ...s.console, [key]: [] },
+    });
+  }
+  async function test() {
+    wait(true);
+    fail("");
+    try {
+      const items = await execute(code, lang, tests, idx);
+      update({ console: { ...s.console, [key]: items } });
+      const ok = items.every((i) => i.ok);
+      if (!free) result(idx, ok, true, lang);
+      else {
+        const err = items[0].error || "";
+        const topic = /IndexError/.test(err)
+          ? 5
+          : /Recursion/.test(err)
+            ? 2
+            : /interrupted|demorou/.test(err) || /\b(for|while)\b/.test(code)
+              ? 8
+              : /\b(if|else|elif)\b/.test(code) || /ZeroDivision/.test(err)
+                ? 7
+                : 6;
+        update({
+          practice: [
+            ...(s.practice || []),
+            { at: Date.now() / 1000, topic, ok, lang },
+          ].slice(-100),
+        });
+      }
+    } catch (e) {
+      fail(
+        "Falha ao carregar o interpretador. Verifique se o Android System WebView está atualizado.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  const ok = rows.every((r) => r.ok);
+  return (
+    <>
+      <h1>{title}</h1>
+      <p>{desc}</p>
+      <div className="panel coding">
+        <div className="between">
+          <div className="actions">
+            {[
+              ["py", "Python"],
+              ["js", "JavaScript"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                className={"option " + (key === lang ? "selected" : "")}
+                disabled={busy}
+                onClick={() => update({ language: key })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <textarea
+          disabled={busy}
+          aria-label="Código"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck="false"
+          value={code}
+          onChange={(e) => edit(e.target.value)}
+        />
+        <div className="keyboard">
+          {["    ", "(", ")", "[", "]", "{", "}", ":", "=", '"'].map(
+            (symbol) => (
+              <button
+                key={symbol}
+                disabled={busy}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  const box = e.currentTarget
+                    .closest(".coding")
+                    .querySelector("textarea");
+                  const start = box.selectionStart;
+                  edit(
+                    code.slice(0, start) +
+                      symbol +
+                      code.slice(box.selectionEnd),
+                  );
+                  box.focus();
+                  requestAnimationFrame(() =>
+                    box.setSelectionRange(
+                      start + symbol.length,
+                      start + symbol.length,
+                    ),
+                  );
+                }}
+              >
+                {symbol.trim() || "↹"}
+              </button>
+            ),
+          )}
+        </div>
+        <div className="actions">
+          <button className="primary" onClick={test} disabled={busy}>
+            <Play />
+            {busy
+              ? "Executando…"
+              : free
+                ? "Executar código"
+                : "Executar testes"}
+          </button>
+          <small>
+            {free
+              ? "Rascunho automático"
+              : s.solved.includes(idx)
+                ? "Concluído"
+                : "+200 XP"}
+          </small>
+        </div>
+        {error && <p>{error}</p>}
+        {rows.length > 0 && (
+          <div role="status">
+            <hr />
+            <h3>
+              {ok ? (free ? "Saída" : "Projeto concluído!") : "Vamos corrigir"}
+            </h3>
+            {rows.map((r, i) => (
+              <div key={i}>
+                <p className={r.ok ? "success" : "error"}>
+                  <code>
+                    {r.line ? "Linha " + r.line + " • " : ""}
+                    {r.error ||
+                      (free
+                        ? r.actual
+                        : r.call +
+                          " → " +
+                          r.actual +
+                          (r.ok ? " ✓" : " • Esperado: " + r.expected))}
+                  </code>
+                </p>
+                {r.tip && <p>{r.tip}</p>}
+              </div>
+            ))}
+            {!ok && !free && (
+              <p>
+                Compare o primeiro caso que falhou com o retorno da sua função.
+                Use{" "}
+                {py
+                  ? "return em vez de só imprimir com print()."
+                  : "return para devolver o resultado."}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {!free && (
+        <article className="panel">
+          <div className="label">
+            <Lightbulb /> ORIENTADOR
+          </div>
+          <p>{py ? hints[idx] : hint}</p>
+          <button
+            className="link"
+            onClick={() => (location.hash = "missao/" + [5, 3, 0][idx])}
+          >
+            Revisar conceito <ArrowRight />
+          </button>
+        </article>
+      )}
+    </>
+  );
+}
