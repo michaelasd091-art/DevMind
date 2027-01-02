@@ -19,7 +19,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 |---|---|---|---|---|---|
 | 01 | Diretor Criativo | 2 | feito | docs/design-system.md | Direção criativa completa: personalidade, 8 princípios, paleta evoluída (teal/âmbar/estados), tipografia, luz, movimento, voz, iconografia; tokens prontos para o 03. |
 | 02 | Pesquisa UI/UX | 1 | feito | docs/design-system.md | 15 referências com link e ideia aplicável; padrões transversais e limites de originalidade. Análise por conhecimento, não acesso ao vivo. |
-| 03 | Design System | 2 | em andamento | — | — |
+| 03 | Design System | 2 | feito | style.css, ide.css, site/src/styles.css, docs/design-system.md | Tokens 03 aplicados: tema escuro/claro por data-theme, aliases legados preservados, tipografia/espaço/raio/movimento/sombra, reduced-motion. test:catalog OK. Text-faint e teal claro limítrofes AA (anotado). |
 | 04 | Eng. de Animações | 3 | pendente | — | — |
 | 05 | Microinterações | 3 | pendente | — | — |
 | 06 | Mascote | 3 | pendente | — | — |
