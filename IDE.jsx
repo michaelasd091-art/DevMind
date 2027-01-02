@@ -227,6 +227,7 @@ export function IDE({
     latest = useRef(),
     readOnly = useRef(new Compartment());
   latest.current = { onEdit, onRun, busy };
+  const replacing = useRef(false);
   const [position, setPosition] = useState([1, 1]),
     [issue, warn] = useState(null);
   const py = lang === "py";
@@ -292,7 +293,8 @@ export function IDE({
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             warn(null);
-            latest.current.onEdit(update.state.doc.toString());
+            if (!replacing.current)
+              latest.current.onEdit(update.state.doc.toString());
           }
           if (update.selectionSet || update.docChanged) {
             const pos = update.state.selection.main.head,
@@ -305,6 +307,18 @@ export function IDE({
     editor.current = view;
     return () => view.destroy();
   }, []);
+  useLayoutEffect(() => {
+    const v = editor.current;
+    if (v.state.doc.toString() === code) return;
+    replacing.current = true;
+    try {
+      v.dispatch({
+        changes: { from: 0, to: v.state.doc.length, insert: code },
+      });
+    } finally {
+      replacing.current = false;
+    }
+  }, [code]);
   useEffect(() => {
     editor.current.dispatch({
       effects: readOnly.current.reconfigure(EditorState.readOnly.of(busy)),

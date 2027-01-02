@@ -894,3 +894,164 @@ input[type="number"] {
 .keyboard button:active {
   background: #5d4f81;
 }
+.catalog > p {
+  margin: 9px 0 20px;
+}
+.resume,
+.lookup {
+  display: flex;
+  width: 100%;
+  padding: 15px 19px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #413466;
+  background: #251e3c;
+  border-radius: 14px;
+  justify-content: space-between;
+  text-align: left;
+  margin: 16px 0;
+}
+.resume small,
+.reading small {
+  display: block;
+  margin-bottom: 5px;
+  color: #c5abff;
+}
+.lookup {
+  background: #191920;
+  border-color: var(--line);
+  padding: 0 15px;
+  color: #ad9ae7;
+}
+.lookup input {
+  border: 0;
+  flex: 1;
+  background: none;
+  padding-left: 0;
+  color: white;
+}
+.grow,
+.row,
+.inner,
+.panel,
+.actions,
+.list,
+.list > * {
+  min-width: 0;
+}
+.row,
+.option,
+.panel,
+.resume,
+button,
+.sync {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.inner pre {
+  background: #101017;
+  border: 1px solid #373444;
+  border-radius: 10px;
+  padding: 14px;
+  line-height: 1.55;
+  overflow: auto;
+  max-width: 100%;
+  font-size: 14px;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.inner pre.sample {
+  color: #74ebcb;
+}
+.inner details {
+  margin: 14px 0;
+}
+.sync {
+  font-size: 13px;
+  color: #b7add0;
+  margin: 10px 0;
+}
+.inner .panel + .panel {
+  margin-top: 16px;
+}
+.inner .panel input:not([type="file"]),
+.inner .panel select {
+  min-width: 0;
+  width: 100%;
+}
+.inner .panel .actions {
+  gap: 10px;
+}
+.catalog .option {
+  padding: 10px 12px;
+}
+.catalog .tabs {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.inner .list .option {
+  white-space: pre-wrap;
+}
+@media (max-width: 500px) {
+  .catalog .option {
+    font-size: 13px;
+    padding: 10px 8px;
+  }
+  .catalog .row > .tile {
+    width: 35px;
+    height: 35px;
+  }
+  .catalog .row {
+    gap: 8px;
+  }
+}
+.importBox {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 15px;
+}
+.importBox .between,
+.panel form.actions,
+.challenge details {
+  margin: 12px 0;
+}
+.coach p {
+  white-space: pre-wrap;
+}
+.inner .panel button {
+  max-width: 100%;
+}
+.hero h2 {
+  overflow-wrap: anywhere;
+}
+.sync {
+  display: block;
+}
+.catalog .list {
+  min-width: 0;
+}
+.catalog {
+  max-width: 100%;
+}
+.inner .hero p,
+.hero p {
+  overflow-wrap: anywhere;
+}
+.inner .list .row .grow {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .inner .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inner .panel select,
+  .inner .panel input {
+    max-width: 100%;
+  }
+  .inner .resume {
+    padding: 15px;
+  }
+  .inner .panel .actions input {
+    flex-basis: 100%;
+  }
+}

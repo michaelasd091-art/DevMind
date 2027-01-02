@@ -1,5 +1,5 @@
 """Build a self-contained APK using Android 35 build tools and ECJ."""
-import os
+import os, re
 from pathlib import Path
 from subprocess import run
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -11,7 +11,7 @@ os.chdir(root)
 sdk = Path(os.getenv("ANDROID_HOME",root.parent/"scratch/sdk")).resolve()
 tools = Path(os.getenv("BUILD_TOOLS",sdk/"android-15"))
 platform = Path(os.getenv("ANDROID_JAR",sdk/"android-35/android.jar"))
-apk = root.parent/"DevMind.apk"
+apk = root.parent/os.getenv("DEVMIND_APK","DevMind.apk")
 keys = Path(os.getenv("DEVMIND_KEYS",Path.home()/".devmind"))
 keys.mkdir(mode=0o700,parents=True,exist_ok=True)
 store = keys/"app.p12"
@@ -29,8 +29,14 @@ with TemporaryDirectory() as temp:
     cmd(tools/"aapt2","compile","--dir","android/res","-o",res)
     cmd(tools/"aapt2","link","-o",raw,"--manifest","android/AndroidManifest.xml",
         "-I",platform,"--min-sdk-version","28","--target-sdk-version","35",res)
+    endpoint=os.getenv("VITE_SUPABASE_URL","")
+    if endpoint and not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co",endpoint):
+        raise ValueError("Use a origem HTTPS exata do Supabase")
+    host=endpoint.removeprefix("https://")
+    activity=tmp/"MainActivity.java"
+    activity.write_text(Path("android/MainActivity.java").read_text().replace("__SUPABASE_HOST__",host))
     cmd("java","-jar",sdk/"ecj.jar","-1.8","-proc:none","-bootclasspath",str(platform)+os.pathsep+str(tools/"core-lambda-stubs.jar"),
-        "-d",tmp,"android/MainActivity.java")
+        "-d",tmp,activity)
     cmd(tools/"d8","--lib",platform,"--min-api","28","--output",dex,*tmp.rglob("*.class"))
     with ZipFile(raw,"a",compression=ZIP_DEFLATED) as out:
         out.write(dex/"classes.dex","classes.dex")

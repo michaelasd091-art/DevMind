@@ -9,9 +9,9 @@ import {
   MessageCircleQuestion,
   Upload,
 } from "lucide-react";
-import { lessons, projects, tracks } from "./data";
+import { lessons, projects, tracks, groups, modules } from "./data";
 import { ask, execute, analyzeHistory } from "./services";
-export function Coach({ lesson, wrong, s, update }) {
+export function Coach({ lesson, wrong, s, update, attempted }) {
   const [busy, wait] = useState(false);
   const [err, error] = useState("");
   const id = lesson.id;
@@ -21,7 +21,10 @@ export function Coach({ lesson, wrong, s, update }) {
     try {
       const text = await ask({ op: "guide", action, lesson, wrong });
       update({
-        guidance: { ...s.guidance, [id]: { text, question: lesson.question } },
+        guidance: {
+          ...s.guidance,
+          [id]: { text, action, question: lesson.question },
+        },
       });
     } catch {
       error("O orientador não carregou. Reabra o aplicativo.");
@@ -39,7 +42,10 @@ export function Coach({ lesson, wrong, s, update }) {
         {busy
           ? "Preparando orientação…"
           : err ||
-            (note?.question === lesson.question
+            ((!lesson.example ||
+              attempted ||
+              ["hint", "example", "explain"].includes(note?.action)) &&
+            note?.question === lesson.question
               ? note.text
               : wrong
                 ? "Quer uma pista para rever sua resposta?"
@@ -48,19 +54,21 @@ export function Coach({ lesson, wrong, s, update }) {
       <div className="actions">
         {[
           ["hint", wrong ? "Rever meu erro" : "Dar uma pista"],
-          ["example", "Outro exemplo"],
+          ["example", lesson.example ? "Rever exemplo" : "Outro exemplo"],
           ["explain", "Explicar conceito"],
           ["solve", "Ver solução"],
-        ].map(([id, title]) => (
-          <button
-            key={id}
-            className="option"
-            disabled={busy}
-            onClick={() => teach(id)}
-          >
-            {title}
-          </button>
-        ))}
+        ]
+          .filter(([id]) => id !== "solve" || !lesson.example || attempted)
+          .map(([id, title]) => (
+            <button
+              key={id}
+              className="option"
+              disabled={busy}
+              onClick={() => teach(id)}
+            >
+              {title}
+            </button>
+          ))}
       </div>
     </section>
   );
@@ -122,10 +130,12 @@ export function HistoryImport({ s, update }) {
         set(n + " mensagens lidas…"),
       );
       const scores = tracks.map((_, i) =>
-        profile.topics.slice(i * 3, i * 3 + 3).reduce((a, b) => a + b, 0),
+        modules[i]
+          ? 0
+          : groups[i].reduce((a, l) => a + (profile.topics[l.id] || 0), 0),
       );
       update({ profile, scores });
-      set("Análise salva. Veja o plano no Orientador.");
+      set("Análise concluída. Veja o plano no Orientador.");
     } catch (e) {
       set(
         "Não consegui ler o histórico. Selecione o JSON de conversas extraído do ZIP, com as mensagens do ChatGPT.",
@@ -148,6 +158,7 @@ export function HistoryImport({ s, update }) {
         Importar histórico
         <input
           disabled={busy}
+          aria-label="Histórico"
           type="file"
           accept=".json,application/json"
           onChange={(e) => {
@@ -165,13 +176,14 @@ export function HistoryImport({ s, update }) {
             são recentes.
           </p>
           {lessons
-            .filter((l) => s.profile.topics[l.id])
+            .filter((l) => !l.example && s.profile.topics?.[l.id])
             .map(({ id, title }) => (
               <div className="reading" key={id}>
                 <strong>{title}</strong>
                 <small>
-                  {s.profile.topics[id]} menções · {s.profile.signals[id]}{" "}
-                  dúvidas · {s.profile.recent[id]} recentes
+                  {s.profile.topics[id]} menções ·{" "}
+                  {s.profile.signals?.[id] ?? 0} dúvidas ·{" "}
+                  {s.profile.recent?.[id] ?? 0} recentes
                 </small>
               </div>
             ))}
@@ -202,7 +214,7 @@ const hints = [
   "Crie uma lista vazia. Use append para adicionar ações e pop para desfazer quando houver itens.",
   "Use inicio e fim. Calcule meio = (inicio + fim) // 2 e reduza o intervalo até localizar o alvo ou esgotar a lista.",
 ];
-export function Editor({ s, idx, update, result }) {
+export function Editor({ s, idx, update, result, file, status }) {
   const free = idx == null;
   const [title, desc, params, tests, hint] = projects[idx] || [
     "Editor livre",
@@ -218,13 +230,14 @@ export function Editor({ s, idx, update, result }) {
   }
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
-  const lang = s.language || "py",
+  const lang = file?.lang || s.language || "py",
     py = lang === "py";
-  const key = (free ? "livre" : idx) + "-" + lang;
+  const key = file?.key || (free ? "livre" : idx) + "-" + lang;
   const rows = s.console?.[key] || [];
   const code =
     s.code[key] ??
     (!py && !free ? s.code[idx] : undefined) ??
+    file?.initial ??
     (free
       ? py
         ? "for i in range(3):\n    print(i)"
@@ -256,28 +269,39 @@ export function Editor({ s, idx, update, result }) {
         active.current.signal,
       );
       const ok = items.every((i) => i.ok);
-      update({
+      update((s) => ({
+        ...(ok && s.code[key] == null && !s.removed.includes(key)
+          ? { code: { ...s.code, [key]: code } }
+          : {}),
         console: { ...s.console, [key]: items },
         ...(ok ? { working: { ...s.working, [key]: code } } : {}),
-      });
+      }));
       if (!free) result(idx, ok, true, lang);
       else {
         const err = items[0].error || "";
-        const topic = /IndexError/.test(err)
-          ? 5
-          : /Recursion/.test(err)
-            ? 2
-            : /interrupted|demorou/.test(err) || /\b(for|while)\b/.test(code)
-              ? 8
-              : /\b(if|else|elif)\b/.test(code) || /ZeroDivision/.test(err)
-                ? 7
-                : 6;
-        update({
+        const topic =
+          file?.topic ??
+          (/IndexError/.test(err)
+            ? 5
+            : /Recursion/.test(err)
+              ? 2
+              : /interrupted|demorou/.test(err) || /\b(for|while)\b/.test(code)
+                ? 8
+                : /\b(if|else|elif)\b/.test(code) || /ZeroDivision/.test(err)
+                  ? 7
+                  : 6);
+        update((s) => ({
           practice: [
             ...(s.practice || []),
-            { at: Date.now() / 1000, topic, ok, lang },
+            {
+              event: crypto.randomUUID(),
+              at: Date.now() / 1000,
+              topic,
+              ok,
+              lang,
+            },
           ].slice(-100),
-        });
+        }));
       }
     } catch (e) {
       if (e.name === "AbortError") {
@@ -298,7 +322,18 @@ export function Editor({ s, idx, update, result }) {
     <div className={"workbench " + (focus ? "zen" : "")}>
       {!focus && (
         <>
-          <h1>{title}</h1>
+          <h1>{file?.title || title}</h1>
+          {file && (
+            <>
+              <p>{file.task}</p>
+              {file.initial && (
+                <details>
+                  <summary>Comparar com o exemplo original</summary>
+                  <pre>{file.initial}</pre>
+                </details>
+              )}
+            </>
+          )}
           {!free && <p>{desc}</p>}
         </>
       )}
@@ -308,26 +343,24 @@ export function Editor({ s, idx, update, result }) {
             {[
               ["py", "Python"],
               ["js", "JavaScript"],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                className={"option " + (value === lang ? "selected" : "")}
-                disabled={busy}
-                onClick={() => {
-                  fail("");
-                  update({ language: value });
-                }}
-              >
-                {label}
-              </button>
-            ))}
+            ]
+              .filter(([v]) => !file || file.lang === v)
+              .map(([value, label]) => (
+                <button
+                  key={value}
+                  className={"option " + (value === lang ? "selected" : "")}
+                  disabled={busy}
+                  onClick={() => {
+                    fail("");
+                    update({ language: value });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
           </div>
           <small>
-            {free
-              ? "Salvo localmente"
-              : s.solved.includes(idx)
-                ? "Concluído"
-                : "+200 XP"}
+            {free ? status : s.solved.includes(idx) ? "Concluído" : "+200 XP"}
           </small>
         </div>
         <IDE

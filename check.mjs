@@ -41,7 +41,7 @@ try {
   await click("Próximo passo");
   await p.getByText(/Encontrado!/).waitFor();
   await p.click(".avatar");
-  await p.setInputFiles("input[type=file]", {
+  await p.setInputFiles('input[aria-label="Histórico"]', {
     name: "conversations.json",
     mimeType: "application/json",
     buffer: Buffer.from(
@@ -59,7 +59,7 @@ try {
       ]),
     ),
   });
-  await p.getByText(/Análise salva/).waitFor();
+  await p.getByText(/Análise concluída/).waitFor();
   await click("Salvar perfil");
   await p.getByText("Consultas SQL").waitFor();
   const mobile = await browser.newPage({

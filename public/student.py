@@ -49,7 +49,7 @@ def execute(raw):
                     actual = env["resolver"](*args)
                     row.update(actual=repr(actual)[:400],expected=repr(expected),ok=type(actual) is type(expected) and actual==expected)
                 else:
-                    row.update(actual=stream.getvalue() or "Executado sem saída. Use print() para exibir valores.",ok=True)
+                    row.update(actual=stream.getvalue().removesuffix("\n") if stream.tell() else "Executado sem saída. Use print() para exibir valores.",ok=True)
         except BaseException as exc:
             row.update(diagnose(exc))
         rows.append(row)

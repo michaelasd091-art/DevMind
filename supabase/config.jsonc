@@ -1,0 +1,83 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "devmind",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": [
+      "public"
+    ],
+    "extra_search_path": [
+      "public",
+      "extensions"
+    ],
+    "max_rows": 1000,
+    "tls": {
+      "enabled": false
+    }
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "migrations": {
+      "enabled": true,
+      "schema_paths": []
+    },
+    "seed": {
+      "enabled": false
+    }
+  },
+  "local_smtp": {
+    "enabled": true,
+    "port": 54324
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:5173",
+    "additional_redirect_urls": [],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 8,
+    "rate_limit": {
+      "email_sent": 30,
+      "sms_sent": 30,
+      "anonymous_users": 30,
+      "token_refresh": 150,
+      "sign_in_sign_ups": 30,
+      "token_verifications": 30,
+      "web3": 30
+    },
+    "email": {
+      "enabled": true,
+      "double_confirm_changes": true,
+      "enable_confirmations": true,
+      "secure_password_change": false,
+      "max_frequency": "5s",
+      "otp_length": 6,
+      "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "Confirme seu cadastro",
+          "content_path": "./supabase/templates/otp.html"
+        },
+        "recovery": {
+          "subject": "Recupere sua conta",
+          "content_path": "./supabase/templates/otp.html"
+        }
+      }
+    }
+  },
+  "functions": {
+    "delete-account": {
+      "verify_jwt": false
+    }
+  },
+  "edge_runtime": {
+    "enabled": true,
+    "policy": "per_worker",
+    "inspector_port": 8083,
+    "deno_version": 2
+  }
+}

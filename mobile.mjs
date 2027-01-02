@@ -65,7 +65,7 @@ try {
     false,
   );
   await go("perfil");
-  await p.setInputFiles("input[type=file]", {
+  await p.setInputFiles('input[aria-label="Histórico"]', {
     name: "conversas.json",
     mimeType: "application/json",
     buffer: Buffer.from(

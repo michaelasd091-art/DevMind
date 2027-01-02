@@ -32,7 +32,9 @@ import {
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
-import { tracks, lessons, projects, lessonFor } from "./data";
+import { Session, Root, Account, Personal } from "./Account";
+import { Catalog, Challenge, Example, Cases, Pages, language } from "./Catalog";
+import { tracks, lessons, projects, lessonFor, groups, modules } from "./data";
 import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
 import Pixel from "./Pixel";
@@ -67,18 +69,9 @@ function streak(days) {
   while (days.includes(day(-i++))) n++;
   return n;
 }
-const blank = {
-  name: "dev",
-  goal: 4,
-  done: [],
-  solved: [],
-  attempts: [],
-  scores: [],
-  code: {},
-  reviews: {},
-  current: null,
-};
 function stored(key, initial) {
+  const { store } = React.useContext(Session);
+  key = store.id === "guest" ? key : store.id + ":" + key;
   const [v, save] = state(() => {
     try {
       const saved = localStorage.getItem(key);
@@ -89,7 +82,10 @@ function stored(key, initial) {
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(v));
-    } catch {}
+    } catch {
+      store.failed = true;
+      store.notify();
+    }
   }, [key, v]);
   return [v, save];
 }
@@ -97,18 +93,13 @@ try {
   if (!location.hash && localStorage.getItem("page"))
     history.replaceState(null, "", "#" + localStorage.getItem("page"));
 } catch {}
-function read() {
-  try {
-    return JSON.parse(localStorage.getItem(key)) || blank;
-  } catch {
-    return blank;
-  }
-}
 function App() {
-  const [s, set] = state(read),
-    [page, route] = state(location.hash.slice(1) || "inicio"),
-    [menu, toggle] = state(false),
-    [blocked, warn] = state(false);
+  const { store, view } = React.useContext(Session);
+  const s = view.study,
+    blocked = store.failed,
+    status = view.status;
+  const [page, route] = state(location.hash.slice(1) || "inicio"),
+    [menu, toggle] = state(false);
   const [plan, rank] = state([]);
   useEffect(() => {
     let active = true;
@@ -128,19 +119,21 @@ function App() {
     };
   }, [s.profile, s.attempts, s.practice]);
   useEffect(() => {
-    try {
-      localStorage.setItem("page", page);
-    } catch {
-      warn(true);
-    }
+    if (store.id === "guest")
+      try {
+        localStorage.setItem("page", page);
+      } catch {
+        store.failed = true;
+        store.notify();
+      }
+    if (
+      /^(editor|(?:missao|projeto|pratica|desafio|arquivo)\/[a-zA-Z0-9-]+)$/.test(
+        page,
+      ) &&
+      page !== s.last
+    )
+      update({ last: page });
   }, [page]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(s));
-    } catch {
-      warn(true);
-    }
-  }, [s]);
   useEffect(() => {
     function change() {
       route(location.hash.slice(1) || "inicio");
@@ -151,7 +144,7 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   function update(obj) {
-    set((prev) => ({ ...prev, ...obj }));
+    store.change(obj);
   }
   function go(to) {
     toggle(false);
@@ -168,7 +161,7 @@ function App() {
     .map((_, i) => i)
     .sort((a, b) => (s.scores[b] || 0) - (s.scores[a] || 0));
   const pending = order
-    .flatMap((i) => lessons.slice(i * 3, i * 3 + 3))
+    .flatMap((i) => groups[i])
     .filter((l) => !s.done.includes(l.id));
   const mission =
     lessons[s.current] ||
@@ -181,29 +174,40 @@ function App() {
     go("missao/" + id);
   }
   function result(id, ok, project = false, lang = null) {
-    const log = { date: today(), at: Date.now() / 1000, id, project, ok, lang };
-    const data = { attempts: [...s.attempts, log] };
-    if (project) {
-      if (ok) data.solved = [...new Set([...s.solved, id])];
-    } else {
-      const times = ok ? (s.reviews[id]?.times || 0) + 1 : 0;
-      const next = new Date();
-      next.setDate(next.getDate() + [0, 1, 3, 7, 14, 30][Math.min(times, 5)]);
-      next.setHours(0, 0, 0, 0);
-      data.reviews = {
-        ...s.reviews,
-        [id]: {
-          times,
-          next: +next,
-          variant: (s.reviews[id]?.variant || 0) + Number(ok),
-        },
-      };
-      if (ok) {
-        data.done = [...new Set([...s.done, id])];
-        data.current = null;
+    const log = {
+      event: crypto.randomUUID(),
+      date: today(),
+      at: Date.now() / 1000,
+      id,
+      project,
+      ok,
+      lang,
+    };
+    update((current) => {
+      const s = current;
+      const data = { attempts: [...s.attempts, log] };
+      if (project) {
+        if (ok) data.solved = [...new Set([...s.solved, id])];
+      } else {
+        const times = ok ? (s.reviews[id]?.times || 0) + 1 : 0;
+        const next = new Date();
+        next.setDate(next.getDate() + [0, 1, 3, 7, 14, 30][Math.min(times, 5)]);
+        next.setHours(0, 0, 0, 0);
+        data.reviews = {
+          ...s.reviews,
+          [id]: {
+            times,
+            next: +next,
+            variant: (s.reviews[id]?.variant || 0) + Number(ok),
+          },
+        };
+        if (ok) {
+          data.done = [...new Set([...s.done, id])];
+          data.current = null;
+        }
       }
-    }
-    update(data);
+      return data;
+    });
   }
   function back(to = "inicio", text = "Voltar ao início") {
     return (
@@ -215,7 +219,8 @@ function App() {
   }
   function trackRow(i) {
     const [title, color] = tracks[i],
-      n = s.done.filter((j) => Math.floor(j / 3) == i).length;
+      n = groups[i].filter((l) => s.done.includes(l.id)).length,
+      total = groups[i].length;
     return (
       <button
         key={i}
@@ -224,14 +229,21 @@ function App() {
         onClick={() => go("trilha/" + i)}
       >
         <span className="tile">
-          <Pixel id={i} color={color} size={29} />
+          {modules[i] ? <CodeXml /> : <Pixel id={i} color={color} size={29} />}
         </span>
         <div className="grow">
           <div className="between">
             <strong>{title}</strong>
-            <small>{n}/3 lições</small>
+            <small>
+              {n}/{total} lições · {Math.round((n * 100) / total)}%
+            </small>
           </div>
-          <meter max={3} value={n} />
+          {modules[i] && (
+            <small>
+              {language(modules[i].lang)} · {modules[i].level}
+            </small>
+          )}
+          <meter max={total} value={n} />
         </div>
         <ChevronRight />
       </button>
@@ -251,7 +263,10 @@ function App() {
           {s.done.includes(l.id) ? <Check /> : <BookOpen />}
         </span>
         <div className="grow">
-          <strong>{l.title}</strong>
+          <strong>
+            {l.example ? l.uid + " · " : ""}
+            {l.title}
+          </strong>
           <small>
             {path === "revisoes"
               ? wait
@@ -357,7 +372,10 @@ function App() {
             </span>
             <span>
               <ChartNoAxesColumn />
-              {mission.id % 3 === 0 ? "Fácil" : "Intermediário"}
+              {mission.level ||
+                ([0, 3, 6, 9, 12, 15].includes(mission.id)
+                  ? "Fácil"
+                  : "Intermediário")}
             </span>
             <span>
               <Zap />
@@ -389,6 +407,49 @@ function App() {
     );
   }
   function content() {
+    if (
+      (path === "pratica" && lessons[idx]?.example) ||
+      (path === "desafio" && modules[idx]) ||
+      (path === "arquivo" && s.files[arg])
+    ) {
+      const isFile = path === "arquivo",
+        l = path === "pratica" ? lessons[idx] : null,
+        m = modules[idx];
+      const file = isFile
+        ? { ...s.files[arg], title: s.files[arg].name, key: arg, initial: "" }
+        : l
+          ? {
+              key: l.uid + "-" + l.lang,
+              title: l.uid + " · " + l.title,
+              lang: l.lang,
+              initial: l.example.code,
+              task: l.editorTask,
+              topic: idx,
+            }
+          : {
+              key: m.id + "-lab-" + m.lang,
+              lang: m.lang,
+              title: m.title,
+              task: m.lab.task,
+              initial: "",
+            };
+      return (
+        <>
+          {isFile
+            ? back("projetos", "Meus projetos")
+            : l
+              ? back("missao/" + idx, "Voltar à lição")
+              : back("trilha/" + idx, "Voltar ao módulo")}
+          <Editor key={file.key} {...{ file, s, result, update, status }} />
+          {!isFile && (
+            <button className="link" onClick={() => go("revisoes")}>
+              Ver revisões <ArrowRight />
+            </button>
+          )}
+        </>
+      );
+    }
+
     if (path === "orientador")
       return (
         <>
@@ -400,29 +461,29 @@ function App() {
       return (
         <>
           {back("projetos", "Projetos")}
-          <Editor {...{ s, update, result }} />
+          <Editor {...{ s, update, result, status }} />
         </>
       );
     if (path === "trilhas")
       return (
-        <>
-          <h1>Trilhas de estudo</h1>
-          <p>Escolha um tema para explorar suas três lições.</p>
-          <div className="list two">{order.map(trackRow)}</div>
-        </>
+        <Catalog {...{ order, mission, trackRow, lessonRow, start, s, go }} />
       );
     if (path === "trilha" && tracks[idx])
       return (
         <>
           {back("trilhas", "Todas as trilhas")}
           <h1>{tracks[idx][0]}</h1>
+          {modules[idx] && (
+            <p>
+              {language(modules[idx].lang)} · {modules[idx].level}
+            </p>
+          )}
           <p>Resolva cada missão para ganhar 100 XP e agendar sua revisão.</p>
-          <div className="list">
-            {lessons.filter((l) => l.t === idx).map(lessonRow)}
-          </div>
+          <div className="list">{groups[idx].map(lessonRow)}</div>
           <button className="link" onClick={() => go("laboratorio")}>
             Explorar o laboratório <ArrowRight />
           </button>
+          {modules[idx] && <Challenge m={modules[idx]} go={go} />}
         </>
       );
     if (path === "missao" && lessons[idx])
@@ -434,7 +495,11 @@ function App() {
             lesson={lessonFor(idx, s.reviews[idx]?.variant)}
             {...{ result, go, s, update }}
             done={s.done.includes(idx)}
-            next={pending.find((l) => l.id !== idx)}
+            next={
+              lessons[idx].example
+                ? lessons[idx + 1]
+                : pending.find((l) => l.id !== idx)
+            }
             start={start}
           />
         </>
@@ -444,6 +509,8 @@ function App() {
       return (
         <>
           <h1>Projetos</h1>
+          <Personal {...{ s, update, go }} />
+          <h2>Desafios do catálogo</h2>
           <p>
             Escreva funções em Python ou JavaScript e passe nos testes para
             ganhar 200 XP por projeto.
@@ -490,7 +557,7 @@ function App() {
       return (
         <>
           {back("projetos", "Projetos")}
-          <Editor key={idx} {...{ s, idx, update, result }} />
+          <Editor key={idx} {...{ s, idx, update, result, status }} />
         </>
       );
     if (path === "revisoes")
@@ -504,7 +571,7 @@ function App() {
           <h2>Para hoje ({due.length})</h2>
           <div className="list">
             {due.length ? (
-              due.map(lessonRow)
+              <Pages list={due} row={lessonRow} />
             ) : (
               <div className="panel">
                 Nenhuma revisão pendente.{" "}
@@ -516,10 +583,12 @@ function App() {
           </div>
           <h2>Agendadas</h2>
           <div className="list">
-            {lessons
-              .filter((l) => s.reviews[l.id]?.next > Date.now())
-              .sort((a, b) => s.reviews[a.id].next - s.reviews[b.id].next)
-              .map(lessonRow)}
+            <Pages
+              list={lessons
+                .filter((l) => s.reviews[l.id]?.next > Date.now())
+                .sort((a, b) => s.reviews[a.id].next - s.reviews[b.id].next)}
+              row={lessonRow}
+            />
           </div>
         </>
       );
@@ -545,7 +614,8 @@ function App() {
           {back()}
           <h1>Meu progresso</h1>
           <p>
-            {xp} XP no total • {s.done.length}/18 lições • {s.solved.length}/3
+            {xp} XP no total • {s.done.length}/{lessons.length} lições •{" "}
+            {s.solved.length}/{projects.length}
             projetos
           </p>
           <div className="grid">
@@ -674,6 +744,11 @@ function App() {
         {blocked && (
           <p>O armazenamento está indisponível. O progresso será temporário.</p>
         )}
+        {store.id !== "guest" && (
+          <button className="sync" onClick={() => go("perfil")}>
+            {status} · Conta
+          </button>
+        )}
         {content()}
       </main>
       <div className="dock">
@@ -699,14 +774,44 @@ function App() {
 }
 function Lesson({ lesson, result, go, done, next, start, s, update }) {
   const [l] = state(lesson);
-  const prefix = "task-" + l.id + "-" + (s.reviews[l.id]?.variant || 0);
-  const [task] = state(prefix);
-  const [choice, pick] = stored(task + "choice", null),
-    [feedback, show] = state(null),
-    [hint, help] = stored(task + "hint", 0);
-  const [order] = stored(task + "order", () =>
-    [0, 1, 2].sort(() => Math.random() - 0.5),
-  );
+  const { store } = React.useContext(Session);
+  const [variant] = state(s.reviews[l.id]?.variant || 0);
+  const [saved] = state(() => {
+    const answer = s.answers[l.id];
+    if (answer?.variant === variant) return answer;
+    const prefix = "task-" + l.id + "-" + variant;
+    function old(k) {
+      try {
+        return store.id === "guest"
+          ? JSON.parse(localStorage.getItem(prefix + k))
+          : null;
+      } catch {
+        return null;
+      }
+    }
+    return {
+      variant,
+      choice: old("choice"),
+      hint: old("hint") || 0,
+      order: old("order") || [0, 1, 2].sort(() => Math.random() - 0.5),
+    };
+  });
+  const [choice, pick] = state(saved.choice ?? null),
+    [hint, help] = state(saved.hint || 0),
+    [feedback, show] = state(null);
+  const order = saved.order,
+    [tried, mark] = state(Boolean(saved.tried)),
+    attempted = tried || feedback !== null;
+  useEffect(() => {
+    if (feedback !== true)
+      update((prev) => ({
+        answers: {
+          ...prev.answers,
+          [l.id]: { variant, order, choice, hint, tried },
+        },
+      }));
+  }, [choice, hint, tried]);
+  const last = modules[l.t]?.lessonIds.at(-1) === l.id;
   const hints = [
     "Qual parte do enunciado determina o resultado?",
     l.hint,
@@ -717,12 +822,18 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
   return (
     <>
       <h1>{l.title}</h1>
+      {l.example && (
+        <p>
+          {l.uid} · {language(l.lang)} · {l.level}
+        </p>
+      )}
       <p>{l.desc}</p>
       <article className="panel">
         <div className="label">
           <BookOpen /> CONCEITO
         </div>
         <p>{l.info}</p>
+        {l.example && <Example l={l} go={go} />}
         {[0, 3, 5].includes(l.id) && (
           <button
             className="link"
@@ -753,7 +864,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
         </div>
         {hint > 0 && (
           <p>
-            Ajuda {hint}/5 • {hints[hint - 1]}
+            Ajuda {hint}/{l.example && !attempted ? 3 : 5} • {hints[hint - 1]}
           </p>
         )}
         {feedback !== null && (
@@ -787,6 +898,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
                   if (!choice) {
                     help(0);
                   }
+                  mark(true);
                   result(l.id, !choice);
                   show(!choice);
                 }}
@@ -795,17 +907,30 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
               </button>
               <button
                 className="link"
-                disabled={hint === 5}
+                disabled={hint >= (l.example && !attempted ? 3 : 5)}
                 onClick={() => help(hint + 1)}
               >
                 <Lightbulb />
-                Modo Sócrates • {hint}/5
+                Modo Sócrates • {hint}/{l.example && !attempted ? 3 : 5}
               </button>
             </>
           )}
         </div>
       </article>
+      {l.example && attempted && <Cases l={l} />}
+      {last && <Challenge m={modules[l.t]} go={go} />}
+      {l.example && (
+        <div className="actions tabs">
+          <button className="link" onClick={() => go("pratica/" + l.id)}>
+            Praticar no editor
+          </button>
+          <button className="link" onClick={() => go("revisoes")}>
+            Ver revisões
+          </button>
+        </div>
+      )}
       <Coach
+        attempted={attempted}
         lesson={l}
         wrong={feedback === false ? l.options[choice] : null}
         s={s}
@@ -815,11 +940,20 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
   );
 }
 function Profile({ s, update, go }) {
+  const profileForm = React.useRef();
+  useEffect(() => {
+    const fields = profileForm.current.elements;
+    if ((fields.nickname.value.trim() || "dev") !== s.name)
+      fields.nickname.value = s.name;
+    fields.goal.value = String(s.goal);
+  }, [s.name, s.goal]);
+
   return (
     <>
       <h1>Meu perfil</h1>
       <p>Seus dados ficam salvos neste aparelho.</p>
       <form
+        ref={profileForm}
         className="panel"
         onSubmit={(e) => {
           e.preventDefault();
@@ -856,6 +990,7 @@ function Profile({ s, update, go }) {
         <button className="primary">Salvar perfil</button>
       </form>
       <HistoryImport {...{ s, update }} />
+      <Account />
     </>
   );
 }
@@ -1045,4 +1180,14 @@ function Lab() {
     </>
   );
 }
-createRoot(document.querySelector("#root")).render(<App />);
+createRoot(document.querySelector("#root")).render(<Root App={App} />);
+
+if (
+  import.meta.env.PROD &&
+  location.hostname !== "appassets.androidplatform.net" &&
+  "serviceWorker" in navigator
+) {
+  navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() => console.warn("Cache offline indisponível neste navegador."));
+}

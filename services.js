@@ -1,13 +1,13 @@
-let idlePython;
+import { sandboxWorker } from "./sandbox";
 export function execute(code, lang, tests, idx, signal) {
   return new Promise((resolve, reject) => {
     const worker =
       lang === "py"
-        ? idlePython || new Worker("/engine.js")
+        ? sandboxWorker()
         : new Worker(new URL("./runner.js", import.meta.url), {
             type: "module",
           });
-    if (lang === "py") idlePython = null;
+
     let timer;
     function cancel() {
       clearTimeout(timer);
@@ -20,20 +20,7 @@ export function execute(code, lang, tests, idx, signal) {
       clearTimeout(timer);
       worker.onmessage = null;
       worker.onerror = null;
-      if (
-        lang === "py" &&
-        !error &&
-        value?.[0]?.call !== "Tempo limite" &&
-        !idlePython
-      ) {
-        idlePython = worker;
-        setTimeout(() => {
-          if (idlePython === worker) {
-            idlePython = null;
-            worker.terminate();
-          }
-        }, 120000);
-      } else worker.terminate();
+      worker.terminate();
       if (error) reject(Error(error));
       else resolve(value);
     }

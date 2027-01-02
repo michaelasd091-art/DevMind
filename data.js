@@ -1,3 +1,4 @@
+import catalog from "./DevMind_400.json" with { type: "json" };
 export const tracks = [
   [
     "Algoritmos",
@@ -204,9 +205,18 @@ export const tracks = [
     ],
   ],
 ];
+const originalIds = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [9, 10, 11],
+  [12, 13, 14],
+  [15, 16, 17],
+];
 export const lessons = tracks.flatMap(([track, color, , list], t) =>
   list.map(([title, desc, info, question, options, hint, why], i) => ({
-    id: t * 3 + i,
+    id: originalIds[t][i],
+    uid: "base-" + originalIds[t][i],
     track,
     color,
     t,
@@ -219,6 +229,21 @@ export const lessons = tracks.flatMap(([track, color, , list], t) =>
     why,
   })),
 );
+export const modules = {};
+export const groups = originalIds.map((ids) => ids.map((id) => lessons[id]));
+const uids = new Set(lessons.map((l) => l.uid));
+for (const l of catalog.lessons) {
+  if (l.id !== lessons.length || uids.has(l.uid))
+    throw Error("Colisão de lição " + l.uid);
+  lessons.push(l);
+  uids.add(l.uid);
+}
+for (const m of catalog.modules) {
+  if (m.trackIndex !== tracks.length) throw Error("Índice de módulo inválido");
+  modules[m.trackIndex] = m;
+  groups.push(m.lessonIds.map((id) => lessons[id]));
+  tracks.push([m.title, m.color]);
+}
 export const projects = [
   [
     "Somador de vetores",
@@ -380,6 +405,7 @@ const practice = [
 export function lessonFor(id, times) {
   const lesson = lessons[id];
   if (!times || times % 2 === 0) return lesson;
+  if (lesson.practice) return { ...lesson, ...lesson.practice };
   const [question, options, hint, why] = practice[id];
   return { ...lesson, question, options, hint, why };
 }

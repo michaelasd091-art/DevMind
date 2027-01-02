@@ -1,6 +1,6 @@
 # DevMind
 
-**Aprenda Python e JavaScript no Android, mesmo sem internet.** Escreva código, execute testes e revise seus erros em português. O aplicativo inclui 18 lições, três projetos e um laboratório visual. Não exige conta.
+**Aprenda Python e JavaScript no Android, mesmo sem internet.** Escreva código, execute testes e revise seus erros em português. Esta versão de desenvolvimento inclui **418 lições em 46 trilhas**, 40 desafios de módulo, três projetos guiados e um laboratório visual. A conta é opcional.
 
 [**Baixar APK 1.2.0**](https://github.com/michaelasd091-art/DevMind/releases/download/v1.2.0/DevMind-1.2.0.apk) · [Apresentação em PDF](docs/DevMind.pdf) · [Versões](https://github.com/michaelasd091-art/DevMind/releases) · [Como contribuir](CONTRIBUTING.md)
 
@@ -10,11 +10,19 @@
   <img src="docs/laboratorio.png" width="30%" alt="Busca binária explicada passo a passo no laboratório" />
 </p>
 
+## O que há na versão de desenvolvimento 1.3
+
+O link de download acima continua apontando para a versão publicada 1.2.0. Para testar as novidades, use o código desta branch e o [guia de compilação](docs/GUIA.md).
+
+Em **Trilhas**, escolha Python, JavaScript ou Fundamentos. Busque por título ou UID, por exemplo `DM-120`. Estude o código e a saída, tente a questão e confira os casos. Em **Abrir no editor**, edite seu próprio rascunho e toque em Executar. Volte para a segunda pergunta e para as revisões. O orientador considera os erros novos ao sugerir o que estudar.
+
+Em **Projetos**, crie projetos pessoais com arquivos separados. Em **Perfil**, exporte um backup ou entre em uma conta para continuar em outro dispositivo. Para ativar contas, veja a [configuração do Supabase](supabase/README.md).
+
 ## Instalação
 
 Use Android 9 ou superior e mantenha o Android System WebView atualizado. Baixe o APK pelo link acima e abra o arquivo no aparelho. Se já usa o APK 1.0 deste projeto, instale a atualização por cima para preservar o progresso.
 
-O APK é assinado e não solicita acesso à internet. Os testes automatizados usam Chromium, inclusive com arquivos extraídos do APK. A instalação em um aparelho físico ainda precisa ser validada.
+A partir da 1.3, o manifesto declara INTERNET para autenticação e sincronização opcionais. Sem configuração da nuvem, o WebView bloqueia a rede externa. Os testes automatizados usam Chromium, inclusive com arquivos extraídos do APK. A instalação em um aparelho físico ainda precisa ser validada.
 
 [Verificar SHA-256 dos APKs](https://github.com/michaelasd091-art/DevMind/blob/downloads/SHA256SUMS)
 
@@ -44,7 +52,7 @@ Toque em **Executar código**. A saída esperada é `42`. Agora experimente remo
 
 O orientador oferece exemplos, pistas e explicações por regras locais. Ele prioriza erros de exercícios e, opcionalmente, dúvidas recentes das suas conversas. Em **Perfil → Importar histórico**, selecione o JSON extraído do ChatGPT. O app guarda as contagens, sem copiar o texto das conversas para o perfil. A análise é aproximada.
 
-O progresso e os rascunhos ficam no aparelho. Desinstalar ou limpar os dados do aplicativo apaga esses registros. Não publique seu histórico em issues ou pull requests.
+O app grava primeiro no aparelho. O visitante não envia dados. Quem entra em uma conta escolhe se quer mesclar o estudo local. Só é possível restaurar em outro aparelho o que foi confirmado na nuvem ou exportado em backup. A análise de conversas fica fora de ambos. Desinstalar ou limpar os dados apaga as cópias locais. Não publique seu histórico em issues ou pull requests.
 
 ## Desenvolvimento
 

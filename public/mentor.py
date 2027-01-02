@@ -53,8 +53,8 @@ def classify(messages, now):
 
 def priorities(profile, attempts, now):
     recommendations = []
-    for i in range(18):
-        recent = profile["recent"][i] if profile and now - profile["at"] < 90*86400 else 0
+    for i in sorted(set(range(len(TOPICS))) | {a["topic"] for a in attempts if isinstance(a.get("topic"),int) and 0<=a["topic"]<418}):
+        recent = profile["recent"][i] if profile and i<len(profile.get("recent",[])) and now-profile.get("at",0)<90*86400 else 0
         history = [a for a in attempts if a["topic"] == i and 0 <= now-a["at"] < 30*86400][-6:]
         errors = sum(not a["ok"] for a in history)
         streak = 0
@@ -71,14 +71,15 @@ def priorities(profile, attempts, now):
 def guide(data):
     lesson = data["lesson"]
     action = data["action"]
+    example = (lesson["example"]["code"] + "\nSaída: " + lesson["example"]["answer"]) if lesson.get("example") else EXAMPLES[lesson["id"]]
     if action == "example":
-        return EXAMPLES[lesson["id"]]
+        return example
     if action == "explain":
-        return lesson["info"] + " " + EXAMPLES[lesson["id"]]
+        return lesson["info"] + " " + example
     if action == "solve":
         return lesson["options"][0] + ". " + lesson["why"]
     if data.get("wrong"):
-        return "Vamos rever a alternativa “" + data["wrong"] + "”. " + lesson["hint"] + " " + EXAMPLES[lesson["id"]]
+        return "Vamos rever a alternativa “" + data["wrong"] + "”. " + lesson["hint"] + " " + example
     return lesson["hint"]
 
 

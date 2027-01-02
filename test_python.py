@@ -1,10 +1,21 @@
 import json
 import unittest
 from public.student import execute
-from public.mentor import classify, priorities
+from public.mentor import classify, priorities, guide
 
 
 class LocalTests(unittest.TestCase):
+    def test_new_lessons(self):
+        with open("DevMind_400.json", encoding="utf-8") as source:
+            lessons = json.load(source)["lessons"]
+        for lesson in lessons:
+            def ask(action):
+                return guide(dict(lesson=lesson, action=action))
+            self.assertIn(lesson["example"]["code"], ask("example"))
+            self.assertIn(lesson["why"], ask("solve"))
+            self.assertEqual(lesson["hint"], ask("hint"))
+        self.assertEqual(priorities({}, [dict(at=1, topic=417, ok=False)], 2)[0]["topic"], 417)
+
     def test_compilation(self):
         for source, expected in [
             ("if 1", "SyntaxError"),

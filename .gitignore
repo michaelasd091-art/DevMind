@@ -10,3 +10,4 @@ public/python/
 conversations*.json
 conversas*.json
 __pycache__/
+!.env.example

@@ -36,10 +36,12 @@ self.onmessage = async ({
         ? "resolver(" + test[0].map((x) => JSON.stringify(x)).join(", ") + ")"
         : "Console";
       const body =
-        'const __out=[];const console={log:(...args)=>{if(__out.length<100)__out.push(args.map(a=>typeof a==="string"?a:JSON.stringify(a)).join(" ").slice(0,500))}};' +
+        'const __out=[];const console={log:(...args)=>{if(__out.length<100)__out.push(args.map(a=>typeof a==="string"?a:(JSON.stringify(a)??String(a))).join(" ").slice(0,500))}};' +
         code +
         "\n;" +
-        (test ? "JSON.stringify(" + call + ")" : '__out.join("\\n")');
+        (test
+          ? "JSON.stringify(" + call + ")"
+          : '__out.length?__out.join("\\n"):null');
       try {
         const actual = vm.evalCode(body, {
           memoryLimitBytes: 8000000,
@@ -53,8 +55,8 @@ self.onmessage = async ({
           ok: !test || actual === expected,
           actual: test
             ? String(actual).slice(0, 400)
-            : actual?.slice(0, 4000) ||
-              "Executado sem saída. Use console.log() para exibir valores.",
+            : (actual?.slice(0, 4000) ??
+              "Executado sem saída. Use console.log() para exibir valores."),
         });
       } catch (e) {
         rows.push(problem(e));

@@ -1,6 +1,6 @@
 {
   "name": "devmind",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "IDE offline para aprender Python e JavaScript no Android",
   "main": "index.js",
   "scripts": {
@@ -10,7 +10,12 @@
     "prebuild": "node prepare.mjs",
     "predev": "node prepare.mjs",
     "test:ide": "node ide-test.mjs",
-    "test:mobile": "node mobile.mjs"
+    "test:mobile": "node mobile.mjs",
+    "postbuild": "node offline.mjs",
+    "test:catalog": "node verify-catalog.mjs",
+    "test:curriculum": "node catalog-ui.mjs",
+    "test:workers": "node worker-test.mjs",
+    "test:db": "node supabase/tests/database.mjs && node supabase/tests/queue.mjs"
   },
   "keywords": [],
   "author": "",
@@ -30,7 +35,9 @@
     "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/space-grotesk": "^6.0.2",
     "@lezer/common": "^1.5.7",
+    "@supabase/supabase-js": "^2.121.0",
     "acorn": "^8.19.2",
+    "idb": "^8.0.4",
     "lucide-react": "^1.98.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
@@ -39,5 +46,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.6"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }

@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.util.Collections;
 
 public final class MainActivity extends Activity {
+    private static final String CLOUD = "__SUPABASE_HOST__";
+    private String pendingBackup;
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private static final String HOST = "appassets.androidplatform.net";
@@ -47,7 +49,9 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setBlockNetworkLoads(true);
+        settings.setBlockNetworkLoads(CLOUD.isEmpty());
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri uri = req.getUrl();
@@ -57,6 +61,10 @@ public final class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri uri = req.getUrl();
                 String path = uri.getPath();
+                if (!CLOUD.isEmpty() && CLOUD.equals(uri.getHost()) && "https".equals(uri.getScheme()) &&
+                        !req.isForMainFrame() && uri.getUserInfo()==null && uri.getPort()==-1 && path!=null &&
+                        (path.startsWith("/auth/v1/") || path.equals("/rest/v1/rpc/study_sync")
+                        || path.equals("/functions/v1/delete-account"))) return null;
                 if (HOST.equals(uri.getHost()) && "https".equals(uri.getScheme()) &&
                         path != null && path.startsWith("/") && !path.contains("..")) {
                     try {
@@ -69,6 +77,20 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsPrompt(WebView view, String url, String message, String text, JsPromptResult result) {
+                if ("devmind-backup".equals(message) && url.startsWith("https://"+HOST+"/index.html") &&
+                    text!=null && text.length()<12000000 && pendingBackup==null) {
+                    pendingBackup=text;
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                            .putExtra(Intent.EXTRA_TITLE,"DevMind-backup.json"),18);
+                        result.confirm("ok");
+                        return true;
+                    } catch(android.content.ActivityNotFoundException e) { pendingBackup=null; }
+                }
+                result.cancel();return true;
+            }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                                                        FileChooserParams params) {
                 if (picker != null) picker.onReceiveValue(null);
@@ -89,6 +111,17 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == 18 && pendingBackup != null) {
+            String text=pendingBackup;pendingBackup=null;
+            if (result==RESULT_OK && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme())) {
+                try(java.io.OutputStream stream=getContentResolver().openOutputStream(data.getData(),"wt")) {
+                    if(stream==null) throw new IOException();
+                    stream.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch(IOException | SecurityException e) {
+                    android.widget.Toast.makeText(this,"Não foi possível salvar o backup.",android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        }
         if (request == 17 && picker != null) {
             Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             picker.onReceiveValue(uri != null && "content".equals(uri.getScheme()) ?
