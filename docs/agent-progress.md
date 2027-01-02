@@ -17,7 +17,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 
 | # | Agente | Onda | Estado | Arquivos | Resumo |
 |---|---|---|---|---|---|
-| 01 | Diretor Criativo | 2 | pendente | — | — |
+| 01 | Diretor Criativo | 2 | em andamento | — | — |
 | 02 | Pesquisa UI/UX | 1 | feito | docs/design-system.md | 15 referências com link e ideia aplicável; padrões transversais e limites de originalidade. Análise por conhecimento, não acesso ao vivo. |
 | 03 | Design System | 2 | pendente | — | — |
 | 04 | Eng. de Animações | 3 | pendente | — | — |
@@ -41,7 +41,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 22 | Hero | 8 | pendente | — | — |
 | 23 | Scroll | 8 | pendente | — | — |
 | 24 | Playground | 8 | pendente | — | — |
-| 25 | Identidade gráfica | 1 | pendente | — | — |
+| 25 | Identidade gráfica | 2 | em andamento | — | — |
 | 26 | Performance | 9 | pendente | — | — |
 | 27 | Acessibilidade | 9 | pendente | — | — |
 | 28 | QA | 10 | pendente | — | — |
