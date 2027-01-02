@@ -64,6 +64,32 @@
   --radius-sm: 8px;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Aditivo do agente 03: alinhamentos de tokens da 1.4.0 (não alteram os valores acima) */
+  --text-faint: var(--muted-2);
+  --brand-press: var(--brand-strong);
+  --focus-ring: var(--brand);
+  --teal: #50dcca;
+  --teal-ink: #062a26;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-md: var(--radius);
+  --radius-xl: 24px;
+  --radius-full: 999px;
+  --motion-fast: 120ms;
+  --motion-med: 200ms;
+  --motion-slow: 320ms;
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --shadow-2: 0 4px 16px rgba(8, 6, 20, 0.45);
+  --shadow-3: 0 12px 32px rgba(8, 6, 20, 0.6);
   --header-h: 68px;
 }
 
@@ -1976,6 +2002,14 @@ kbd {
    MOVIMENTO REDUZIDO
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    /* Tokens de movimento da 1.4.0 (agente 03): durações zeradas e curvas lineares */
+    --motion-fast: 0.01ms;
+    --motion-med: 0.01ms;
+    --motion-slow: 0.01ms;
+    --ease-in: linear;
+    --ease-in-out: linear;
+  }
   html {
     scroll-behavior: auto;
   }

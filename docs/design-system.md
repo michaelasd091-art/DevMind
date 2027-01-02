@@ -312,3 +312,138 @@ Os valores abaixo devem ser definidos em `:root` **sem remover** as variáveis a
 Novos grupos: `--bg*, --surface*, --border*, --text*, --brand*, --teal*, --amber, --flame, --ok, --error, --warn, --info, --space-1..12, --radius-sm/md/lg/xl/full, --motion-fast/med/slow, --ease-out/in/in-out/pop, --shadow-1..4`. Tema claro via `@media (prefers-color-scheme: light)` **e** atributo `data-theme="light"` no `<html>` (o aluno escolhe; o sistema é o padrão). Tudo o que for cor, raio, duração e curva deve referenciar token — nenhum hex solto em componente novo.
 
 <!-- AGENTE 01: fim -->
+
+## Token set (CSS)
+
+<!-- AGENTE 03: inicio -->
+
+> **Fonte:** os valores abaixo foram materializados a partir da "Direção criativa" (agente 01, seção 10). O tema escuro é o padrão em `:root`; o tema claro é aplicado por `:root[data-theme="light"]` e, para quem não escolheu o escuro, por `@media (prefers-color-scheme: light)` com `:root:not([data-theme="dark"]):not([data-theme="light"])`. O seletor de ritmo (agente 06) deve alternar via `document.documentElement.dataset.theme = "light" | "dark" | ""` (vazio = segue o sistema).
+
+### Onde está cada grupo
+
+| Arquivo | Blocos | Conteúdo |
+|---|---|---|
+| `style.css` (topo, linhas 1–193) | `/* ===== AGENTE 03 — Design tokens ===== */` | Todos os tokens de cor, tipografia, espaço, raio, movimento e sombra + aliases legados + tema claro + bloco `prefers-reduced-motion` |
+| `ide.css` (topo) | `/* ===== AGENTE 03 — Tokens do editor ===== */` | `.ide` e `.cm-editor` usam `var(--editor-bg, #111119)` (respeita o tema claro, com fallback escuro); `.cm-editor` usa `var(--font-mono, …)`; fonte do editor subiu de 15 px para 16 px (15 px abaixo de 700 px) |
+| `site/src/styles.css` (`:root` + bloco de movimento reduzido) | `/* Aditivo do agente 03 */` | Tokens adicionais da 1.4.0 (espaço, raio, movimento, sombra, `--teal`, `--teal-ink`, `--focus-ring`, `--text-faint`) e zeramento de movimento em `prefers-reduced-motion`. Nenhum valor pré-existente do site foi alterado. |
+| `docs/design-system.md` (esta seção) | `<!-- AGENTE 03: inicio -->` | Referência dos tokens aplicados |
+
+### 1. Cores — tema escuro (`:root` em `style.css`)
+
+| Token | Valor | Papel |
+|---|---|---|
+| `--bg` | `#101015` | Fundo base |
+| `--bg-elev` | `#14141b` | Cabeçalho, dock |
+| `--surface` | `#191920` | Cartões, painéis |
+| `--surface-2` | `#1e1e27` | Campos, chips |
+| `--surface-3` | `#24242e` | Pressed |
+| `--editor-bg` | `#111119` | Fundo do editor |
+| `--border-soft` / `--border` / `--border-strong` | `#24242e` / `#2b2b36` / `#3a3a48` | Divisores / borda atual / campo focado |
+| `--text` / `--text-2` / `--text-muted` / `--text-faint` | `#f6f5fc` / `#dad5ea` / `#aaa9bb` / `#8b8a9c` | Texto 1 / texto 2 / apagado / metadado |
+| `--brand` / `--brand-hover` / `--brand-press` | `#b698ff` / `#c6aeff` / `#ab8aff` | Primária |
+| `--cta` / `--cta-ink` | `#b399ff` / `#1b1033` | Botão de ação e tinta sobre roxo |
+| `--brand-wash` | `rgba(182, 152, 255, 0.12)` | Seleção, chip ativo |
+| `--teal` / `--teal-ink` | `#50dcca` / `#062a26` | Marca secundária |
+| `--amber` / `--flame` / `--focus-ring` | `#ffce69` / `#ff994e` / `#b698ff` | Conquista / sequência / anel de foco |
+| `--ok` / `--error` / `--warn` / `--info` | `#76e2b8` / `#ffa388` / `#ffce69` / `#75b6ff` | Estados |
+
+### 2. Cores — tema claro (`[data-theme="light"]` e `@media (prefers-color-scheme: light)`)
+
+| Token | Valor | Token | Valor |
+|---|---|---|---|
+| `--bg` | `#f7f6fb` | `--text` | `#17161f` |
+| `--bg-elev` | `#f1eff8` | `--text-2` | `#3b3950` |
+| `--surface` | `#ffffff` | `--text-muted` | `#5a586e` |
+| `--surface-2` | `#efedf6` | `--text-faint` | `#6b6980` |
+| `--surface-3` | `#e4e1f0` | `--brand` / `--brand-hover` / `--brand-press` | `#5e35c9` / `#4a25a8` / `#4a25a8` |
+| `--editor-bg` | `#fbfaff` | `--cta` / `--cta-ink` | `#5e35c9` / `#ffffff` |
+| `--border-soft` / `--border` / `--border-strong` | `#ebe8f3` / `#dcd8ea` / `#b9b3d1` | `--brand-wash` | `rgba(94, 53, 201, 0.1)` |
+| `--teal` / `--teal-ink` | `#0b7f73` / `#ffffff` | `--focus-ring` | `#5e35c9` |
+| `--amber` / `--flame` | `#8a5a00` / `#b5480a` | `--ok` / `--error` / `--warn` / `--info` | `#0e7a55` / `#b3261e` / `#8a5a00` / `#1d5fa8` |
+
+> **Valores que não estavam na tabela do agente 01 (derivados por AA, para conferência):** `--bg-elev` claro `#f1eff8`, `--border-soft` claro `#ebe8f3`, `--text-2` claro `#3b3950`, `--text-faint` claro `#6b6980`, `--flame` claro `#b5480a` (o `#ff994e` do escuro não passa como texto sobre claro). `--warn` no site continua `#ffa388` (token pré-existente do site não foi alterado; a convergência para `#ffce69` exige atualizar o uso em `site/src/styles.css`, que é do agente 21–24).
+
+### 3. Aliases legados preservados
+
+```css
+--muted: var(--text-muted);   /* #aaa9bb no escuro */
+--purple: var(--brand);       /* #b698ff no escuro */
+--line: var(--border);        /* #2b2b36 no escuro */
+--accent: var(--brand);       /* era var(--purple) */
+```
+
+`--surface` é token novo e antigo ao mesmo tempo (`#191920`), definido uma única vez. `body` em `style.css` passou de `background: #101015` para `background: var(--bg)` (mesmo valor no escuro, passa a responder ao tema claro). `:root` também passou a usar `font-family: var(--font-body)` e `color: var(--text)`.
+
+### 4. Tipografia
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--font-display` | `"Space Grotesk Variable", sans-serif` | Títulos, `.brand`, números grandes |
+| `--font-body` | `"Inter Variable", sans-serif` | Corpo e controles |
+| `--font-mono` | `ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace` | Editor e código |
+
+Números tabulares: use `font-variant-numeric: tabular-nums lining-nums` em contadores (XP, sequência, tempo, gutter do editor).
+
+### 5. Espaço e raio
+
+| Token | Valor | Token | Valor |
+|---|---|---|---|
+| `--space-1` … `--space-6` | `4 / 8 / 12 / 16 / 20 / 24 px` | `--radius-sm` | `8px` |
+| `--space-8 / 10 / 12` | `32 / 40 / 48 px` | `--radius-md` | `12px` |
+| | | `--radius-lg` | `16px` |
+| | | `--radius-xl` | `24px` |
+| | | `--radius-full` | `999px` |
+
+### 6. Movimento e profundidade
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--motion-fast` | `120ms` | Toque, chip, aba, troca de cor de ícone |
+| `--motion-med` | `200ms` | Abertura de painel, sheet parcial, expansão |
+| `--motion-slow` | `320ms` | Transição de tela, conclusão de lição, trilha |
+| `--motion-fade` | `0ms` (`100ms` só com `prefers-reduced-motion`) | Fade seco permitido em transição de tela |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Entradas e aberturas |
+| `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | Saídas e fechamentos |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Movimento no lugar (indicador de aba) |
+| `--ease-pop` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Só feedback de acerto (escala 1 → 1.04 → 1) |
+| `--shadow-1` | `none` | Superfície plana |
+| `--shadow-2` | `0 4px 16px rgba(8, 6, 20, 0.45)` | Flutuante (barra inferior, FAB) |
+| `--shadow-3` | `0 12px 32px rgba(8, 6, 20, 0.6)` | Modal / paleta |
+| `--shadow-4` | `0 8px 24px rgba(182, 152, 255, 0.22)` | Celebração / toast |
+
+No tema claro, `--shadow-2/3/4` viram `0 4px 16px rgba(23, 22, 31, 0.1)`, `0 12px 32px rgba(23, 22, 31, 0.16)` e `0 8px 24px rgba(94, 53, 201, 0.16)`.
+
+**`prefers-reduced-motion: reduce`:** um único bloco em `style.css` sobrescreve `--motion-fast/med/slow` para `0.01ms`, `--motion-fade` para `100ms` e `--ease-out/in/in-out/pop` para `linear`. No site, o bloco existente de movimento reduzido também zera `--motion-fast/med/slow` e troca `--ease-in/in-out` por `linear`. Qualquer animação nova que use os tokens respeita a preferência automaticamente.
+
+### 7. Contraste — verificação (WCAG 2.x, razão calculada por luminância relativa)
+
+| Par | Razão | Critério | Status |
+|---|---|---|---|
+| Escuro: `--text` `#f6f5fc` sobre `--bg` `#101015` | 17.5:1 | AA/AAA | OK |
+| Escuro: `--text-muted` `#aaa9bb` sobre `--surface` `#191920` | 7.6:1 | AA/AAA | OK |
+| Escuro: `--text-faint` `#8b8a9c` sobre `--surface` `#191920` | 5.2:1 | AA | OK (14 px+) |
+| Escuro: `--text-faint` sobre `--surface-2` `#1e1e27` | 4.9:1 | AA | OK por pouco — **conferir com ferramenta** antes de usar em texto < 14 px |
+| Escuro: `--brand` `#b698ff` sobre `--bg` | 8.1:1 | AA/AAA | OK |
+| Escuro: `--cta-ink` `#1b1033` sobre `--cta` `#b399ff` | 7.6:1 | AA/AAA | OK (nunca branco sobre roxo) |
+| Escuro: `--teal` `#50dcca` sobre `--bg` | 11.2:1 | AA/AAA | OK |
+| Escuro: `--amber` `#ffce69` sobre `--bg` | 12.9:1 | AA/AAA | OK |
+| Escuro: `--error` `#ffa388` sobre `--bg` | 9.8:1 | AA/AAA | OK |
+| Claro: `--text` `#17161f` sobre `--bg` `#f7f6fb` | 16.7:1 | AA/AAA | OK |
+| Claro: `--text-muted` `#5a586e` sobre `--surface-2` `#efedf6` | 5.9:1 | AA | OK |
+| Claro: `--text-faint` `#6b6980` sobre `--surface-2` | 4.6:1 | AA | OK por pouco — conferir com ferramenta |
+| Claro: `--brand` `#5e35c9` sobre `--bg` | 6.9:1 | AA | OK |
+| Claro: `--cta-ink` `#ffffff` sobre `--cta` `#5e35c9` | 7.4:1 | AA/AAA | OK |
+| Claro: `--teal` `#0b7f73` sobre `--surface-2` `#efedf6` | 4.2:1 | AA falha para texto normal | **Usar teal claro só em texto grande (≥ 18 px) ou em superfície branca (4.9:1)** |
+| Foco: `--focus-ring` escuro sobre `--bg` / claro sobre `--surface` | 8.1:1 / 7.4:1 | 3:1 (não-texto) | OK |
+
+> Os valores foram calculados com a fórmula WCAG 2.x (sRGB → luminância relativa) em um script local nesta sessão; a conferência com ferramenta dedicada (ex.: axe DevTools, WebAIM Contrast Checker) fica recomendada para `--text-faint` nos dois temas e para o teal claro. O `--amber` claro (`#8a5a00`) sobre `--surface-2` dá 5.1:1 — OK.
+
+### 8. Notas para os próximos agentes
+
+- **Não reintroduza hex solto** em componente novo; referencie os tokens acima. Os hex antigos que já existem em `style.css`/`ide.css` permanecem onde estão (migração é incremental).
+- **Transições de botão** continuam com `0.15s` no legado; ao tocar numa regra, troque por `var(--motion-fast) var(--ease-out)`.
+- **Foco:** padrão é `outline: 2px solid var(--focus-ring); outline-offset: 3px` (o legado ainda usa 4 px e `--purple`; os dois continuam válidos).
+- **Tema:** o app ainda não tem a chave visual de alternância; só os tokens estão prontos. O agente de tema/motion pode ler ou gravar `data-theme` em `<html>`.
+- **Site:** o agente 22+ pode convergir `--warn` do site para `#ffce69` e `--muted-2` para o nome novo `--text-faint` sem quebrar nada, pois os dois nomes coexistem.
+
+<!-- AGENTE 03: fim -->

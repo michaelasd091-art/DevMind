@@ -1,19 +1,203 @@
 * {
   box-sizing: border-box;
 }
+/* ===== AGENTE 03 — Design tokens (DevMind 1.4.0 "Motion Experience") =====
+ * Fonte da verdade: docs/design-system.md (Direção criativa, agente 01).
+ * Tema escuro é o padrão; tema claro via prefers-color-scheme ou data-theme="light" no <html>.
+ * Nomes antigos (--muted, --purple, --line, --surface, --accent) ficam como aliases dos novos.
+ */
 :root {
-  font-family: "Inter Variable", sans-serif;
-  color: #f6f5fc;
+  font-family: var(--font-body);
+  color: var(--text);
   color-scheme: dark;
-  --muted: #aaa9bb;
-  --purple: #b698ff;
-  --line: #2b2b36;
+
+  /* Tipografia */
+  --font-display: "Space Grotesk Variable", sans-serif;
+  --font-body: "Inter Variable", sans-serif;
+  --font-mono:
+    ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* Superfícies (tema escuro) */
+  --bg: #101015;
+  --bg-elev: #14141b;
   --surface: #191920;
-  --accent: var(--purple);
+  --surface-2: #1e1e27;
+  --surface-3: #24242e;
+  --editor-bg: #111119;
+
+  /* Bordas */
+  --border-soft: #24242e;
+  --border: #2b2b36;
+  --border-strong: #3a3a48;
+
+  /* Texto */
+  --text: #f6f5fc;
+  --text-2: #dad5ea;
+  --text-muted: #aaa9bb;
+  --text-faint: #8b8a9c;
+
+  /* Marca */
+  --brand: #b698ff;
+  --brand-hover: #c6aeff;
+  --brand-press: #ab8aff;
+  --cta: #b399ff;
+  --cta-ink: #1b1033; /* texto sobre roxo: sempre tinta escura */
+  --brand-wash: rgba(182, 152, 255, 0.12);
+  --teal: #50dcca;
+  --teal-ink: #062a26;
+  --amber: #ffce69;
+  --flame: #ff994e;
+  --focus-ring: #b698ff;
+
+  /* Estados */
+  --ok: #76e2b8;
+  --error: #ffa388;
+  --warn: #ffce69;
+  --info: #75b6ff;
+
+  /* Aliases legados (preservam o CSS existente) */
+  --muted: var(--text-muted);
+  --purple: var(--brand);
+  --line: var(--border);
+  --accent: var(--brand);
+
+  /* Espaçamento (escala 4/8) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Raios */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* Movimento */
+  --motion-fast: 120ms;
+  --motion-med: 200ms;
+  --motion-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-fade: 0ms; /* só fica > 0 com prefers-reduced-motion: fade de 100ms no lugar de transições */
+
+  /* Profundidade: 1 superfície, 2 flutuante, 3 modal/paleta, 4 celebração */
+  --shadow-1: none;
+  --shadow-2: 0 4px 16px rgba(8, 6, 20, 0.45);
+  --shadow-3: 0 12px 32px rgba(8, 6, 20, 0.6);
+  --shadow-4: 0 8px 24px rgba(182, 152, 255, 0.22);
+}
+
+/* Tema claro: escolhido pelo aluno (data-theme="light") ou pelo sistema (prefers-color-scheme),
+ * salvo quando o aluno fixou o escuro (data-theme="dark"). Alterne com document.documentElement.dataset.theme. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f7f6fb;
+  --bg-elev: #f1eff8;
+  --surface: #ffffff;
+  --surface-2: #efedf6;
+  --surface-3: #e4e1f0;
+  --editor-bg: #fbfaff;
+
+  --border-soft: #ebe8f3;
+  --border: #dcd8ea;
+  --border-strong: #b9b3d1;
+
+  --text: #17161f;
+  --text-2: #3b3950;
+  --text-muted: #5a586e;
+  --text-faint: #6b6980;
+
+  --brand: #5e35c9;
+  --brand-hover: #4a25a8;
+  --brand-press: #4a25a8;
+  --cta: #5e35c9;
+  --cta-ink: #ffffff;
+  --brand-wash: rgba(94, 53, 201, 0.1);
+  --teal: #0b7f73;
+  --teal-ink: #ffffff;
+  --amber: #8a5a00;
+  --flame: #b5480a;
+  --focus-ring: #5e35c9;
+
+  --ok: #0e7a55;
+  --error: #b3261e;
+  --warn: #8a5a00;
+  --info: #1d5fa8;
+
+  --shadow-2: 0 4px 16px rgba(23, 22, 31, 0.1);
+  --shadow-3: 0 12px 32px rgba(23, 22, 31, 0.16);
+  --shadow-4: 0 8px 24px rgba(94, 53, 201, 0.16);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    color-scheme: light;
+
+    --bg: #f7f6fb;
+    --bg-elev: #f1eff8;
+    --surface: #ffffff;
+    --surface-2: #efedf6;
+    --surface-3: #e4e1f0;
+    --editor-bg: #fbfaff;
+
+    --border-soft: #ebe8f3;
+    --border: #dcd8ea;
+    --border-strong: #b9b3d1;
+
+    --text: #17161f;
+    --text-2: #3b3950;
+    --text-muted: #5a586e;
+    --text-faint: #6b6980;
+
+    --brand: #5e35c9;
+    --brand-hover: #4a25a8;
+    --brand-press: #4a25a8;
+    --cta: #5e35c9;
+    --cta-ink: #ffffff;
+    --brand-wash: rgba(94, 53, 201, 0.1);
+    --teal: #0b7f73;
+    --teal-ink: #ffffff;
+    --amber: #8a5a00;
+    --flame: #b5480a;
+    --focus-ring: #5e35c9;
+
+    --ok: #0e7a55;
+    --error: #b3261e;
+    --warn: #8a5a00;
+    --info: #1d5fa8;
+
+    --shadow-2: 0 4px 16px rgba(23, 22, 31, 0.1);
+    --shadow-3: 0 12px 32px rgba(23, 22, 31, 0.16);
+    --shadow-4: 0 8px 24px rgba(94, 53, 201, 0.16);
+  }
+}
+
+/* Movimento reduzido: um único bloco zera todos os tokens de duração e troca curvas por linear */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0.01ms;
+    --motion-med: 0.01ms;
+    --motion-slow: 0.01ms;
+    --motion-fade: 100ms; /* único movimento permitido: fade de transição de tela */
+    --ease-out: linear;
+    --ease-in: linear;
+    --ease-in-out: linear;
+    --ease-pop: linear;
+  }
 }
 body {
   min-height: 100vh;
-  background: #101015;
+  background: var(--bg);
 }
 h1,
 h2,
@@ -1053,5 +1237,174 @@ button,
   }
   .inner .panel .actions input {
     flex-basis: 100%;
+  }
+}
+
+/* ===== AGENTE 20 — Android (WebView Android 9+, Android 11+ edge-to-edge, teclado, tablet) =====
+ * Bloco aditivo: só entra quando o ambiente é Android nativo (classe "android-native" injetada pelo
+ * MainActivity) ou por recursos de área segura/teclado; não altera o layout em desktop.
+ * - 100dvh evita o "pulo" da barra de endereço/teclado no Android 9-10.
+ * - --kb (px) é a altura do teclado virtual informada por visualViewport; o dock fixo e as margens
+ *   inferiores sobem para não ficar atrás do teclado.
+ * - Alvos de toque >= 44px em telas pequenas (Redmi 10C ~360px) e hover apenas em ponteiro fino.
+ */
+html.android-native {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none; /* sem "puxar para atualizar" no WebView */
+  background: #101015;
+}
+html.android-native body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: rgba(182, 152, 255, 0.18);
+}
+.android-native * {
+  -webkit-touch-callout: none; /* segurar não abre menu de contexto */
+}
+.android-native textarea,
+.android-native input,
+.android-native .cm-editor,
+.android-native .cm-content {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default; /* editor precisa de copiar/colar */
+}
+/* Sem zoom por duplo toque nos botões (o conteúdo continua com escala natural) */
+.android-native button,
+.android-native nav,
+.android-native .dock {
+  touch-action: manipulation;
+}
+/* Evita scroll em cascata involuntário dentro do editor e das listas */
+.android-native .cm-scroller,
+.android-native .coding textarea,
+.android-native .catalog .list,
+.android-native .inner .list {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+/* Campo em edição: rolar para cima do teclado quando o foco chega (16px evita zoom automático) */
+.android-native .coding textarea,
+.android-native .panel input,
+.android-native .panel select,
+.android-native .panel textarea,
+.android-native .ide input {
+  scroll-margin-bottom: var(--kb, 0px);
+  font-size: max(16px, 1em);
+}
+.android-native .cm-content {
+  scroll-margin-bottom: var(--kb, 0px);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  /* Hover não é pré-requisito: estados ativos/tocados aparecem via :active */
+  .android-native button:active:enabled,
+  .android-native .option:active:enabled,
+  .android-native .row:active {
+    color: #d7c1ff;
+    background: #342853;
+  }
+  /* Alvos de toque confortáveis */
+  .android-native button,
+  .android-native .option,
+  .android-native select,
+  .android-native .upload {
+    min-height: 44px;
+  }
+  .android-native .ideButtons button,
+  .android-native .ideTools button,
+  .android-native .keys button,
+  .android-native .keyboard button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .android-native .ideButtons button {
+    width: 44px;
+    height: 44px;
+  }
+  .android-native .dock button {
+    min-height: 48px;
+    min-width: 48px;
+  }
+  .android-native nav button {
+    min-height: 44px;
+  }
+  .android-native a,
+  .android-native label {
+    touch-action: manipulation;
+  }
+}
+
+/* Teclado virtual aberto: o dock sai da frente do conteúdo e sobe junto com o viewport visual */
+html.android-native.kb-open .dock {
+  bottom: var(--kb, 0px);
+}
+html.android-native.kb-open main.wrap {
+  padding-bottom: calc(var(--kb, 0px) + 16px);
+}
+html.android-native.kb-open .zen .surface .cm-editor .cm-scroller {
+  max-height: 38dvh;
+}
+
+/* Área segura (notch/barra de gestos): só age quando o insets do sistema existe */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .android-native header {
+    padding-top: env(safe-area-inset-top);
+  }
+  .android-native .dock {
+    padding-bottom: calc(13px + env(safe-area-inset-bottom));
+  }
+  @media (max-width: 960px) {
+    .android-native main.wrap {
+      padding-bottom: calc(108px + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+/* Telas muito estreitas (360px, celular de entrada): nada vaza horizontalmente, campos ocupam 100% */
+@media (max-width: 375px) {
+  .android-native .wrap {
+    width: 92%;
+  }
+  .android-native .ideTitle span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .android-native .keys {
+    overflow-x: auto;
+  }
+  .android-native .keys button {
+    flex: 0 0 44px;
+  }
+  .android-native .hero h2 {
+    font-size: 28px;
+  }
+}
+
+/* Tablet (Poco Pad M1 e afins, retrato ~800-1200px): conteúdo aproveita a largura e o editor fica alto */
+@media (min-width: 800px) and (max-width: 1100px) {
+  .android-native .wrap {
+    width: min(960px, 90%);
+  }
+  .android-native .inner .two {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .android-native .surface .cm-editor .cm-scroller {
+    min-height: 300px;
+    max-height: 50dvh;
+    font-size: 16px;
+  }
+}
+/* Tablet em paisagem (~1200px+): limite de leitura confortável, sem esticar demais o editor */
+@media (min-width: 1100px) {
+  .android-native .wrap {
+    width: min(1152px, 86%);
+  }
+  .android-native .inner .two {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 }

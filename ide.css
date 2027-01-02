@@ -1,9 +1,14 @@
+/* ===== AGENTE 03 — Tokens do editor (DevMind 1.4.0 "Motion Experience") =====
+ * Os tokens vêm de style.css (carregado antes). O editor usa sempre a superfície mais
+ * escura do tema (--editor-bg) e fonte monoespaçada (--font-mono), com fallback para o
+ * tema escuro caso ide.css seja carregado isolado.
+ */
 .ide {
   margin: 15px 0;
   border: 1px solid #363544;
   border-radius: 12px;
   overflow: hidden;
-  background: #111119;
+  background: var(--editor-bg, #111119);
 }
 .ideTitle,
 .ideFoot,
@@ -78,14 +83,15 @@
 }
 .surface .cm-editor,
 .surface .cm-editor .cm-gutters {
-  background-color: #111119;
+  background-color: var(--editor-bg, #111119);
+  font-family: var(--font-mono, ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace);
 }
 .surface .cm-editor.cm-focused {
   outline: 0;
 }
 .surface .cm-editor .cm-scroller {
   line-height: 1.65;
-  font-size: 15px;
+  font-size: 16px; /* 16px evita o zoom automático do SO ao focar o campo */
   min-height: 215px;
   max-height: 42dvh;
   overscroll-behavior: contain;
@@ -225,7 +231,7 @@ main.wrap:has(.zen) {
     height: 32px;
   }
   .surface .cm-editor .cm-scroller {
-    font-size: 14px;
+    font-size: 15px;
     min-height: 190px;
   }
 }
