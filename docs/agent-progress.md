@@ -45,5 +45,5 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 26 | Performance | 9 | pendente | — | — |
 | 27 | Acessibilidade | 9 | pendente | — | — |
 | 28 | QA | 10 | pendente | — | — |
-| 29 | Browsers | 1 | em andamento | — | — |
+| 29 | Browsers | 1 | feito | docs/quality-report.md (seção 29) | Firefox ESR 153 via geckodriver 0.37 + Selenium abriu site no base /DevMind/ (render completo). Achados: vite preview fora do base (portão E2E cairia); import nu de @supabase/supabase-js no dist/; E2E só em origin/main. Chromium SIGTRAP, sem WebKit. |
 | 30 | Release | 9 | pendente | — | — |
