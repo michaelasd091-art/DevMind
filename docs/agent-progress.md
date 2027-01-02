@@ -21,12 +21,12 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 02 | Pesquisa UI/UX | 1 | feito | docs/design-system.md | 15 referências com link e ideia aplicável; padrões transversais e limites de originalidade. Análise por conhecimento, não acesso ao vivo. |
 | 03 | Design System | 2 | feito | style.css, ide.css, site/src/styles.css, docs/design-system.md | Tokens 03 aplicados: tema escuro/claro por data-theme, aliases legados preservados, tipografia/espaço/raio/movimento/sombra, reduced-motion. test:catalog OK. Text-faint e teal claro limítrofes AA (anotado). |
 | 04 | Eng. de Animações | 3 | feito | motion.js, motion.css, style.css (import topo), site/src/styles.css (import topo), docs/animation-system.md | Decisão medida: CSS + WAAPI nativa (zero deps; Motion for React ≈3,2 MB descartado). Helpers animateIn/Out, stagger, countUp, pulse, playWhenVisible; SSR-safe; reduced-motion em 3 camadas. test:catalog OK; site build OK; app build falha por @supabase/supabase-js ausente (pré-existente). |
-| 05 | Microinterações | 3 | pendente | — | — |
+| 05 | Microinterações | 4 | em andamento (worktree 05-micro) | — | — |
 | 06 | Mascote | 3 | feito | Pixel.jsx, style.css (bloco), docs/animation-system.md | 10 estados via prop `estado` (idle, piscar, flutuar, observar, pensar, celebrar, erro, apontar, cumprimentar, fim); retrocompatível; CSS puro; reduced-motion; telas ainda não ligadas aos estados. test:catalog OK. |
-| 07 | Dashboard | 4 | pendente | — | — |
-| 08 | Navegação | 4 | pendente | — | — |
-| 09 | Trilhas | 4 | pendente | — | — |
-| 10 | Lições | 4 | pendente | — | — |
+| 07 | Dashboard | 4 | em andamento (worktree 07-dashboard) | — | — |
+| 08 | Navegação | 4 | em andamento (worktree 08-navegacao) | — | — |
+| 09 | Trilhas | 4 | em andamento (worktree 09-trilhas) | — | — |
+| 10 | Lições | 4 | em andamento (worktree 10-licoes) | — | — |
 | 11 | IDE | 5 | pendente | — | — |
 | 12 | Terminal | 5 | pendente | — | — |
 | 13 | Laboratório | 5 | pendente | — | — |
@@ -47,3 +47,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 28 | QA | 10 | pendente | — | — |
 | 29 | Browsers | 1 | feito | docs/quality-report.md (seção 29) | Firefox ESR 153 via geckodriver 0.37 + Selenium abriu site no base /DevMind/ (render completo). Achados: vite preview fora do base (portão E2E cairia); import nu de @supabase/supabase-js no dist/; E2E só em origin/main. Chromium SIGTRAP, sem WebKit. |
 | 30 | Release | 9 | pendente | — | — |
+
+## Notas do coordenador
+
+- 02/01 ~04h: `isolation: worktree` criou as worktrees da Onda 4 na base errada (feature/devmind-website, d712b69). Os 5 agentes foram parados sem commit; worktrees removidas; recriadas manualmente na base 3706aff (feat/devmind-1.4-motion) e agentes relançados apontando o diretório explícito.
