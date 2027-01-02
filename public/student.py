@@ -1,6 +1,8 @@
 import contextlib
 import io
 import json
+import sys
+import time
 import traceback
 
 
@@ -31,12 +33,37 @@ def diagnose(exc):
     return {"error":type(exc).__name__ + " · " + str(exc)[:240], "line":line, "tip":hint}
 
 
+class Tempo(Exception):
+    pass
+
+
+def _limite(segundos):
+    """Interrompe Python puro após o limite via sys.settrace.
+
+    O host também encerra o worker aos 3 s (services.js). Este limite atua
+    antes, no interpretador, para devolver uma mensagem amigável no lugar da
+    interrupção bruta. Chamadas em C (laços de biblioteca) só são paradas
+    pelo encerramento do worker.
+    """
+
+    def trace(frame, event, arg):
+        if event == "line" and time.monotonic() > inicio:
+            raise Tempo()
+        return trace
+
+    inicio = time.monotonic() + segundos
+    return trace
+
+
 def execute(raw):
     data = json.loads(raw)
     rows = []
     for test in data["tests"] or [None]:
         stream = Console()
         row = {"call":"Console"}
+        limite = _limite(3.0)
+        anterior = sys.gettrace()
+        sys.settrace(limite)
         try:
             env = {"__name__":"__main__"}
             with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
@@ -50,8 +77,12 @@ def execute(raw):
                     row.update(actual=repr(actual)[:400],expected=repr(expected),ok=type(actual) is type(expected) and actual==expected)
                 else:
                     row.update(actual=stream.getvalue().removesuffix("\n") if stream.tell() else "Executado sem saída. Use print() para exibir valores.",ok=True)
+        except Tempo:
+            row.update(error="TempoExcedido · O programa demorou mais de 3 segundos.",line=None,tip="Revise laços e condições de parada.")
         except BaseException as exc:
             row.update(diagnose(exc))
+        finally:
+            sys.settrace(anterior)
         rows.append(row)
         if row.get("error"):
             break

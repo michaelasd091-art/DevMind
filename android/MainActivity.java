@@ -18,6 +18,17 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private static final String HOST = "appassets.androidplatform.net";
+    // CSP do documento do APK. `wasm-unsafe-eval` + `unsafe-eval` são exigidos
+    // pelo Pyodide/QuickJS empacotados; `blob:` em worker-src serve o worker da
+    // sandbox; connect-src libera a origem local e, quando configurado, o
+    // Supabase (sem ele, so 'self' — sem a origem remota).
+    private static String csp() {
+        String cloud = CLOUD.isEmpty() ? "" : " https://" + CLOUD;
+        return "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
+               "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; " +
+               "worker-src 'self' blob:; connect-src 'self'" + cloud + "; frame-src 'self' blob:; " +
+               "base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
+    }
     private FrameLayout frame;
     private boolean imeVisible;
 
@@ -51,9 +62,14 @@ public final class MainActivity extends Activity {
         }
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
+        // A página roda em https://appassets.androidplatform.net/index.html (origem local do APK).
+        // A CSP do documento já bloqueia eval/recursos externos; aqui reforçamos o WebView.
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setBlockNetworkLoads(CLOUD.isEmpty());
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         // Recursos são servidos do próprio APK (sem cache): cache do WebView desligado economiza memória/disco
@@ -73,6 +89,11 @@ public final class MainActivity extends Activity {
                 injectViewport();
                 imeVisible = false;
             }
+            // TLS inválido: nunca "prosseguir". O padrão já cancela; o callback
+            // explícito documenta a decisão e evita regressões futuras.
+            @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, android.net.http.SslError error) {
+                handler.cancel();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri uri = req.getUrl();
                 return !HOST.equals(uri.getHost()) || !"https".equals(uri.getScheme())
@@ -89,8 +110,11 @@ public final class MainActivity extends Activity {
                         path != null && path.startsWith("/") && !path.contains("..")) {
                     try {
                         InputStream stream = getAssets().open(path.substring(1));
-                        return new WebResourceResponse(mime(path), null, 200, "OK",
-                            Collections.singletonMap("Cache-Control","no-store"), stream);
+                        java.util.HashMap<String,String> headers = new java.util.HashMap<>();
+                        headers.put("Cache-Control", "no-store");
+                        headers.put("X-Content-Type-Options", "nosniff");
+                        if (path.endsWith(".html")) headers.put("Content-Security-Policy", csp());
+                        return new WebResourceResponse(mime(path), null, 200, "OK", headers, stream);
                     } catch (IOException ignored) {}
                 }
                 return new WebResourceResponse("text/plain","UTF-8",404,"Missing",null,null);

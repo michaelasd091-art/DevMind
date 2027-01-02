@@ -34,6 +34,7 @@ function boot() {
           throw Error("Recurso bloqueado");
         return name;
       };
+      // Rede fechada: o runtime local só responde a recursos empacotados.
       self.fetch = async (url) => {
         const name = read(url);
         return new Response(files[name], {
@@ -44,10 +45,15 @@ function boot() {
           },
         });
       };
+      // Limite da memória linear do WebAssembly (Pyodide): 128 MiB.
+      // 2048 páginas = 128 MiB (o pyodide já pede máximo >= 2048).
       const Memory = WebAssembly.Memory;
       WebAssembly.Memory = class extends Memory {
         constructor(opts) {
-          super({ ...opts, maximum: Math.min(opts.maximum ?? 2048, 2048) });
+          super({
+            ...opts,
+            maximum: Math.min(opts.maximum ?? 2048, 2048),
+          });
         }
       };
       const load = self.importScripts.bind(self);
@@ -86,7 +92,16 @@ function host() {
   let worker;
   addEventListener("message", (e) => {
     if (e.source !== parent) return;
+    if (e.data?.close === true) {
+      // Encerra o runtime quando o host descarta este iframe.
+      worker?.terminate();
+      worker = null;
+      return;
+    }
     if (!worker) {
+      // O boot acontece uma única vez: o host não aceita trocar o script do
+      // runtime depois que o worker foi criado.
+      if (e.data?.boot !== true || !e.data.files || !e.data.script) return;
       const src = URL.createObjectURL(
         new Blob([e.data.script], { type: "text/javascript" }),
       );
@@ -94,7 +109,7 @@ function host() {
       worker.onmessage = ({ data }) => parent.postMessage(data, "*");
       worker.onerror = () => parent.postMessage({ error: true }, "*");
       worker.postMessage({ files: e.data.files });
-    } else worker.postMessage(e.data);
+    } else if (e.data?.boot !== true) worker.postMessage(e.data);
   });
 }
 export function sandboxWorker() {
@@ -109,6 +124,9 @@ export function sandboxWorker() {
     terminate() {
       closed = true;
       window.removeEventListener("message", receive);
+      try {
+        frame.contentWindow?.postMessage({ close: true }, "*");
+      } catch {}
       frame.remove();
     },
     postMessage({ payload }) {
@@ -152,7 +170,7 @@ export function sandboxWorker() {
       const files = await (bundle ??= assets());
       if (!closed)
         frame.contentWindow.postMessage(
-          { files, script: "(" + boot.toString() + ")()" },
+          { boot: true, files, script: "(" + boot.toString() + ")()" },
           "*",
         );
     } catch {
