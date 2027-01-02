@@ -1817,3 +1817,428 @@ html.android-native.kb-open .zen .surface .cm-editor .cm-scroller {
     display: none;
   }
 }
+/* ===== AGENTE 05 — Microinterações (DevMind 1.4.0 "Motion Experience") =====
+ * Feedback de toque, foco e estado para botões, cards, campos, abas, ícones, progresso,
+ * copiar, executar, salvar, favoritar e alertas. Regras aditivas: não alteram tamanho,
+ * layout nem JS. Usa os tokens do agente 03 (--motion-fast/med, --ease-out, --brand,
+ * --brand-wash, --focus-ring) e reutiliza as classes do motion.css do agente 04
+ * (.m-spin, .m-skeleton, .m-progress, .m-pulse, .m-flash) — nenhum keyframe novo.
+ *
+ * Regras:
+ *  - :hover só com ponteiro fino (@media hover:hover); teclado e Android usam :active/:focus-visible.
+ *  - Tudo responde em <= 120 ms (--motion-fast) no toque; o "acerto" mais longo usa --motion-med/slow.
+ *  - prefers-reduced-motion: os tokens zaram as durações (bloco do agente 03) e o bloco abaixo
+ *    corta a escala de toque — o estado final (cor, outline) continua visível.
+ *  - O editor (CodeMirror) NÃO é tocado aqui (cursor/seleção ficam no ide.css).
+ */
+
+/* ---------- 1. Base: transição curta por token ---------- */
+/* Botão genérico: a transição legada (.15s) vira --motion-fast + --ease-out (nota do agente 03 §8). */
+button,
+.upload,
+.row,
+.option,
+.link,
+.resume,
+.lookup,
+.sync,
+.avatar,
+.hamb {
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+/* ---------- 2. Toque (:active) — feedback imediato em todo aparelho ---------- */
+/* Pressão: escala 0.98 (agente 04 §4.5) só em alvos que não mudam de layout. */
+.primary:active:enabled,
+.option:active:enabled,
+.row:active,
+.resume:active,
+.lookup:active,
+.keyboard button:active,
+.upload:active {
+  transform: scale(0.98);
+}
+/* Cor de pressão: funciona mesmo onde transform é cortado (reduced-motion) ou hover não existe */
+.primary:active:enabled {
+  background: var(--brand-press, #ab8aff);
+}
+.link:active,
+.sync:active,
+.avatar:active,
+.hamb:active {
+  color: var(--brand-press, #ab8aff);
+  transform: scale(0.98);
+}
+.row:active,
+.option:active:enabled,
+.resume:active {
+  background: var(--surface-2);
+  border-color: var(--brand);
+}
+/* Abas e filtros (.tabs .option): o selecionado não "afunda" o texto, só pulsa a borda */
+.actions.tabs .option:active:enabled {
+  border-color: var(--brand);
+}
+/* Campos: foco e toque sem zoom, borda brand */
+input:active:not(:disabled),
+select:active:not(:disabled),
+textarea:active:not(:disabled) {
+  border-color: var(--brand);
+}
+
+/* ---------- 3. Foco visível acessível (teclado e leitor de tela) ---------- */
+/* Padrão do design system: outline 2px --focus-ring, offset >= 2px. Não anima o outline. */
+button:focus-visible,
+.upload:focus-within,
+.option:focus-visible,
+.row:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--purple));
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+/* Botões que já têm borda arredondada: mantém o raio real e o offset dentro do alvo */
+.row:focus-visible,
+.resume:focus-visible,
+.option:focus-visible {
+  border-radius: 14px;
+}
+/* O campo de busca .lookup: o outline vai no container, não no input interno */
+.lookup:focus-within {
+  outline: 2px solid var(--focus-ring, var(--purple));
+  outline-offset: 3px;
+  border-color: var(--brand);
+}
+.lookup input:focus-visible {
+  outline: none;
+  outline-offset: 0;
+}
+/* O upload tem input transparente sobre o botão: o foco aparece no rótulo, não duplica */
+.upload input:focus-visible {
+  outline: none;
+}
+/* Foco do campo de edição (não-CodeMirror): realce suave com a cor da marca */
+textarea:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-wash);
+}
+
+/* ---------- 4. Hover apenas em ponteiro fino (desktop) ---------- */
+/* Teclado e Android continuam com :active e :focus-visible acima; nada depende só do hover. */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover,
+  .upload:hover {
+    transition:
+      color var(--motion-fast) var(--ease-out),
+      background-color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out),
+      transform var(--motion-fast) var(--ease-out);
+  }
+  .link:hover,
+  .sync:hover {
+    color: var(--brand-hover);
+  }
+  .row:hover,
+  .resume:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .row:hover > .lucide,
+  .row:hover > .grow > strong {
+    color: var(--text);
+  }
+  .primary:hover:enabled {
+    background: var(--brand-hover);
+  }
+  .option:hover:enabled:not(.selected) {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+  .hamb:hover,
+  .avatar:hover {
+    color: var(--text);
+    background: var(--brand-wash);
+  }
+  summary:hover {
+    color: var(--brand-hover);
+  }
+  .keyboard button:hover {
+    background: #3a3650;
+    color: var(--text);
+  }
+  .tile:hover {
+    /* (só em card estático com ícone; não é link) */
+    transform: scale(1.04);
+  }
+}
+
+/* ---------- 5. Ícones: estado e feedback ---------- */
+/* Ícone dentro de botão herda a cor; no toque ganha leve escala sem afetar o layout */
+button .lucide,
+.link .lucide {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.primary:active:enabled > svg,
+.link:active > svg,
+.row:active > .lucide {
+  transform: translateX(1px);
+}
+.primary:active:enabled > svg.lucide-play,
+.primary:active:enabled > svg.lucide-square {
+  transform: scale(0.92);
+}
+/* Ícone de "copiar" que vira "check": anima só a troca (cor + micro-escala) — sem keyframe */
+.mi-copied .lucide {
+  color: var(--ok);
+}
+
+/* ---------- 6. Abas, filtros e seletores ---------- */
+/* Aba/filtro (.tabs .option, [aria-pressed]): transição curta de fundo e borda */
+.actions.tabs .option,
+[aria-pressed] {
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+/* Selecionado: marca com barra lateral brand (não depende de cor sozinha — tem aria-pressed/selected) */
+.actions.tabs .option.selected,
+.option[aria-pressed="true"] {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+/* Select e radio: mantenha aparência nativa e só acentue o foco/accent */
+select,
+input,
+textarea {
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+select:focus-visible,
+input:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-wash);
+}
+
+/* ---------- 7. Progresso e carregamento ---------- */
+/* Barra de progresso animada do motion.css: dê classe "m-progress" e --m-v (0..1) ao preenchimento.
+   Fallback: o <meter> nativo ganha uma transição de cor de estado (ok / brand). */
+meter::-webkit-meter-optimum-value,
+meter::-moz-meter-bar {
+  transition: background-color var(--motion-med) var(--ease-out);
+}
+/* Indicador de carregando: reutiliza .m-spin (motion.css). Caixa reservada evita "pulo". */
+.mi-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mi-loading svg,
+.mi-loading .lucide {
+  animation: m-spin 800ms linear infinite;
+  transform-origin: center;
+}
+/* Em movimento reduzido o giro para (o texto "Executando…" continua informando o estado) */
+@media (prefers-reduced-motion: reduce) {
+  .mi-loading svg,
+  .mi-loading .lucide {
+    animation: none;
+  }
+}
+:root[data-motion="reduced"] .mi-loading svg,
+:root[data-motion="reduced"] .mi-loading .lucide {
+  animation: none;
+}
+/* Botão ocupado: cursor "progresso" e sem escala de toque durante a execução */
+[aria-busy="true"] {
+  cursor: progress;
+}
+[aria-busy="true"]:active {
+  transform: none;
+}
+/* Skeleton curto para transições que ainda não têm dados (dados locais resolvem em ms) */
+.mi-skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+}
+
+/* ---------- 8. Feedback de ação (copiar / salvar / favoritar) ---------- */
+/* Toast global: entra com .m-in do motion.css; aria-live="polite" no container do app. */
+.toast-region {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(92vw, 420px);
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 560;
+  box-shadow: var(--shadow-4, 0 8px 24px rgba(182, 152, 255, 0.22));
+}
+.toast .lucide {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.toast.ok {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+}
+.toast.ok .lucide {
+  color: var(--ok);
+}
+.toast.err {
+  border-color: color-mix(in srgb, var(--error) 45%, var(--border));
+}
+.toast.err .lucide {
+  color: var(--error);
+}
+/* Favoritar: cor + estado aria-pressed (não depende só de cor — há rótulo/aria-pressed) */
+.fav[aria-pressed="true"] {
+  color: var(--amber);
+}
+.fav[aria-pressed="true"] .lucide {
+  fill: currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fav:hover {
+    color: var(--amber);
+  }
+}
+/* Salvar: confirmação breve no próprio botão usa .m-flash (reuso, sem keyframe novo) */
+.mi-saved {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+}
+
+/* Copiar código: botão discreto logo abaixo do bloco <pre>; feedback por ícone (Check) + cor --ok */
+.mi-copy {
+  margin: 2px 0 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.mi-copy .lucide {
+  width: 15px;
+  height: 15px;
+}
+.mi-copy.mi-copied,
+.mi-copy.mi-copied .lucide {
+  color: var(--ok);
+  animation: m-flash var(--motion-slow) var(--ease-out) both;
+}
+
+/* ---------- 9. Alertas (sucesso / erro / aviso) ---------- */
+.panel p.success,
+.panel p.error,
+[role="status"].success,
+[role="status"].error {
+  animation: m-fade var(--motion-med) var(--ease-out) both;
+}
+.panel p.success,
+p.success {
+  color: var(--ok, #76e2b8);
+}
+.panel p.error,
+p.error {
+  color: var(--error, #ffa388);
+}
+/* Erro do quiz: cor + texto; sem shake (decisão do agente 04 §4.5) */
+
+/* ---------- 10. Menus e navegação ---------- */
+/* Item de menu/nav: realce curto no toque; indicador ativo usa a cor brand */
+nav button:active,
+.dock button:active {
+  transform: scale(0.96);
+}
+nav button:active,
+.dock button:active,
+.dock button.chosen,
+nav button.active {
+  color: var(--brand);
+}
+/* Menu hambúrguer aberto: mesmo estado visual do ativo */
+.hamb[aria-expanded="true"] {
+  color: var(--brand);
+  background: var(--brand-wash);
+}
+@media (hover: hover) and (pointer: fine) {
+  nav button:hover {
+    color: var(--text);
+  }
+  nav button.active:hover {
+    color: var(--brand-hover);
+  }
+  .dock button:hover {
+    color: var(--text);
+  }
+  .dock button.chosen:hover {
+    color: var(--brand);
+  }
+}
+
+/* ---------- 11. Movimento reduzido ---------- */
+/* Os tokens já zeram as durações. Aqui, mesmo com o SO/dado do perfil pedindo menos movimento,
+   cortamos a escala do toque para nada "pular" — a cor de pressão e o outline continuam. */
+@media (prefers-reduced-motion: reduce) {
+  .primary:active:enabled,
+  .option:active:enabled,
+  .row:active,
+  .resume:active,
+  .lookup:active,
+  .upload:active,
+  .keyboard button:active,
+  .link:active,
+  .sync:active,
+  .avatar:active,
+  .hamb:active,
+  nav button:active,
+  .dock button:active,
+  .tile:hover,
+  .primary:active:enabled > svg,
+  .link:active > svg,
+  .row:active > .lucide {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .primary:active:enabled,
+:root[data-motion="reduced"] .option:active:enabled,
+:root[data-motion="reduced"] .row:active,
+:root[data-motion="reduced"] .resume:active,
+:root[data-motion="reduced"] .lookup:active,
+:root[data-motion="reduced"] .upload:active,
+:root[data-motion="reduced"] .keyboard button:active,
+:root[data-motion="reduced"] .link:active,
+:root[data-motion="reduced"] .sync:active,
+:root[data-motion="reduced"] .avatar:active,
+:root[data-motion="reduced"] .hamb:active,
+:root[data-motion="reduced"] nav button:active,
+:root[data-motion="reduced"] .dock button:active,
+:root[data-motion="reduced"] .tile:hover,
+:root[data-motion="reduced"] .primary:active:enabled > svg,
+:root[data-motion="reduced"] .link:active > svg,
+:root[data-motion="reduced"] .row:active > .lucide {
+  transform: none;
+}

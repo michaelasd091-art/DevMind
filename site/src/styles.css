@@ -2026,3 +2026,242 @@ kbd {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   AGENTE 05 — MICROINTERAÇÕES (DevMind 1.4.0 "Motion Experience")
+   --------------------------------------------------------------------------
+   Feedback de toque, foco e estado no site: botões, links de navegação, menu
+   móvel, abas do laboratório, FAQ (<details>), SHA-256 copiado, cards e ícones.
+   Regras aditivas com tokens do agente 03 (--motion-fast/med, --ease-out,
+   --focus-ring, --cta, --brand) e classes do motion.css (reuso, sem keyframe
+   novo). Hover só em ponteiro fino; toque (:active) e foco (:focus-visible)
+   respondem em qualquer aparelho (Android/teclado).
+   ========================================================================== */
+
+/* ---------- Base: transições curtas por token ---------- */
+.btn,
+.nav a,
+.mobile-nav a,
+.menu-btn,
+.lab-mode,
+.qa summary .plus,
+.lab-cta,
+.skip,
+a {
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+/* ---------- Toque (:active) ---------- */
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary:active {
+  background: var(--brand-strong);
+  transform: scale(0.98);
+}
+.btn-ghost:active {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--border-strong);
+  transform: scale(0.98);
+}
+/* Botão "Copiado": feedback próprio (o texto troca via aria-live; cor reforça) */
+.hash .btn:active {
+  transform: scale(0.98);
+}
+.nav a:active,
+.mobile-nav a:active {
+  color: var(--brand);
+  background: var(--brand-wash);
+}
+.menu-btn:active {
+  background: var(--brand-wash);
+  transform: scale(0.94);
+  color: var(--brand);
+}
+.lab-mode:active {
+  transform: scale(0.97);
+  border-color: var(--brand);
+  color: var(--brand-soft);
+}
+.lab-cta:active {
+  transform: translateX(2px);
+  color: var(--brand);
+}
+.qa summary:active {
+  color: var(--brand-soft);
+}
+.qa summary:active .plus {
+  transform: scale(0.9);
+}
+.footer-links a:active,
+.dl-alt a:active,
+.qa-body a:active {
+  color: var(--brand);
+}
+.skip:active {
+  transform: translateY(-2px);
+}
+
+/* ---------- Foco visível acessível ---------- */
+/* Padrão do design system: 2px solid --focus-ring, offset >= 2px (sobrescreve o :focus-visible global
+   apenas para reforçar o offset e o raio em elementos com cantos próprios). */
+.nav a:focus-visible,
+.mobile-nav a:focus-visible,
+.menu-btn:focus-visible,
+.lab-mode:focus-visible,
+.lab-cta:focus-visible,
+.qa-body a:focus-visible,
+.dl-alt a:focus-visible,
+.footer-links a:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--brand));
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.qa summary:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--brand));
+  outline-offset: -3px; /* o overflow: hidden do .qa cortaria um offset positivo */
+}
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--brand));
+  outline-offset: 3px;
+}
+
+/* ---------- Hover apenas em ponteiro fino (desktop) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--cta-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset,
+      0 16px 36px -12px rgba(179, 153, 255, 0.8);
+  }
+  .btn-ghost:hover {
+    border-color: var(--border-strong);
+    background: rgba(255, 255, 255, 0.06);
+    transform: translateY(-1px);
+  }
+  .nav a:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .mobile-nav a:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+  }
+  .menu-btn:hover {
+    background: var(--brand-wash);
+    color: var(--brand);
+  }
+  .brand:hover .brand-sprite {
+    transform: translateY(-1px) rotate(-3deg);
+  }
+  .lab-mode:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .lab-cta:hover {
+    color: #d9ccff;
+  }
+  .qa summary:hover {
+    color: var(--brand-soft);
+  }
+  .qa-body a:hover,
+  .dl-alt a:hover {
+    color: #d9ccff;
+  }
+  .footer-links a:hover {
+    color: var(--text);
+  }
+}
+
+/* ---------- Ícones: estado e feedback ---------- */
+.btn svg,
+.lab-cta svg,
+.menu-btn svg,
+.qa summary .plus svg {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.btn:active svg {
+  transform: translateX(1px);
+}
+.btn-primary:active svg.lucide-download,
+.btn-primary:active svg.lucide-arrow-right {
+  transform: translateY(1px);
+}
+/* "Copiar" → "Copiado": o botão ganha estado visual de sucesso enquanto o texto dura */
+.hash .btn:has(.lucide-check) {
+  border-color: color-mix(in srgb, var(--ok) 50%, var(--border));
+  color: var(--ok);
+}
+.hash .btn:has(.lucide-check) svg {
+  color: var(--ok);
+}
+
+/* ---------- Abas, filtros e cards ---------- */
+/* Aba ativa do mockup do hero e itens de foco: só cor/opacidade (não são clicáveis) */
+.window-tab {
+  transition: color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+/* Card de trilha: pressão curta no toque; hover com translate só em ponteiro fino */
+.track:active {
+  transform: scale(0.985);
+  border-color: color-mix(in srgb, var(--tc, var(--brand)) 55%, var(--border));
+}
+.feature:active {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .track:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--tc, var(--brand)) 45%, var(--border));
+    box-shadow: 0 22px 50px -28px rgba(0, 0, 0, 0.9);
+  }
+  .feature:hover {
+    background: rgba(255, 255, 255, 0.025);
+    border-color: var(--border-soft);
+  }
+  .shot-mobile:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+  }
+}
+
+/* ---------- Progresso / carregamento no site ---------- */
+/* Indicadores de passo (células do laboratório): o estado ativo já usa cor; o toque dá feedback */
+.cell {
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+/* Skeleton do site para blocos assíncronos (reuso de .m-skeleton do motion.css, sem keyframe novo) */
+.site-skeleton {
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .btn-primary:active,
+  .btn-ghost:active,
+  .btn:active svg,
+  .btn-primary:active svg,
+  .track:active,
+  .menu-btn:active,
+  .lab-mode:active,
+  .lab-cta:active,
+  .qa summary:active .plus,
+  .skip:active,
+  .lab-mode:hover,
+  .btn-primary:hover,
+  .qa summary .plus {
+    transform: none;
+  }
+}

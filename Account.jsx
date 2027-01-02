@@ -6,6 +6,8 @@ import React, {
   useContext,
 } from "react";
 import { createClient } from "@supabase/supabase-js";
+import { Check, CircleAlert } from "lucide-react";
+import { useToast } from "./micro";
 import {
   StudyStore,
   loadLocal,
@@ -103,7 +105,27 @@ export function Root({ App }) {
   return (
     <Session.Provider value={{ ...account, open, leave, view }}>
       <App key={account.store.id} />
+      <Toast />
     </Session.Provider>
+  );
+}
+/* AGENTE 05 — Aviso global de ação (copiar, salvar, favoritar). aria-live="polite" lê o texto
+ * para leitores de tela; o .m-in do motion.css faz a entrada (cortada em reduced-motion). */
+function Toast() {
+  const toast = useToast();
+  return (
+    <div className="toast-region" aria-live="polite" aria-atomic="true">
+      {toast && (
+        <div
+          key={toast.id}
+          className={"toast m-in " + (toast.kind === "err" ? "err" : "ok")}
+          role="status"
+        >
+          {toast.kind === "err" ? <CircleAlert /> : <Check />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+    </div>
   );
 }
 function Auth() {
