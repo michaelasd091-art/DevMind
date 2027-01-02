@@ -18,7 +18,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | # | Agente | Onda | Estado | Arquivos | Resumo |
 |---|---|---|---|---|---|
 | 01 | Diretor Criativo | 2 | pendente | — | — |
-| 02 | Pesquisa UI/UX | 1 | pendente | — | — |
+| 02 | Pesquisa UI/UX | 1 | em andamento | — | — |
 | 03 | Design System | 2 | pendente | — | — |
 | 04 | Eng. de Animações | 3 | pendente | — | — |
 | 05 | Microinterações | 3 | pendente | — | — |
@@ -35,8 +35,8 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 16 | Orientador | 6 | pendente | — | — |
 | 17 | Projetos | 6 | pendente | — | — |
 | 18 | Perfil | 6 | pendente | — | — |
-| 19 | Backend | 7 | pendente | — | — |
-| 20 | Android | 7 | pendente | — | — |
+| 19 | Backend | 1 | em andamento | — | — |
+| 20 | Android | 1 | em andamento | — | — |
 | 21 | Site | 8 | pendente | — | — |
 | 22 | Hero | 8 | pendente | — | — |
 | 23 | Scroll | 8 | pendente | — | — |
@@ -45,5 +45,5 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 26 | Performance | 9 | pendente | — | — |
 | 27 | Acessibilidade | 9 | pendente | — | — |
 | 28 | QA | 10 | pendente | — | — |
-| 29 | Browsers | 9 | pendente | — | — |
+| 29 | Browsers | 1 | em andamento | — | — |
 | 30 | Release | 9 | pendente | — | — |
