@@ -15,9 +15,9 @@ Estados: `[ ]` pendente · `[~]` em andamento · `[x]` concluída · `[!]` bloqu
 
 - [ ] T-010 Revisar `public/mentor.py`: classificação de mensagens, prioridades, plano semanal
 - [ ] T-020 Revisar `public/student.py`: motor de execução de testes, linha de erro, isolamento
-- [ ] T-030 Revisar `public/engine.js` e `runner.js`: timeouts, mapeamento de chamadas, worker
-- [ ] T-040 Adicionar casos de teste para `mentor.py` (classify, priorities, guide, dispatch)
-- [ ] T-050 Adicionar casos de teste para `student.py` (entradas vazias, tipos, limites)
+- [x] T-030 Revisar `public/engine.js` e `runner.js`: timeouts, mapeamento de chamadas, worker — validado em Node com QuickJS (`test_js.mjs`) ✅
+- [x] T-040 Adicionar casos de teste para `mentor.py` (classify, priorities, guide, dispatch) — 28 testes em `test_backend.py` ✅
+- [x] T-050 Adicionar casos de teste para `student.py` (entradas vazias, tipos, limites) — coberto em `test_backend.py` ✅
 - [ ] T-060 Revisar `conversations()` (divisão de JSON exportado de conversas)
 
 ## Fase 3 — Conteúdo e dados
