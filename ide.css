@@ -244,3 +244,77 @@ main.wrap:has(.zen) {
     display: none;
   }
 }
+
+/* ===== AGENTE 05 — Microinterações da IDE (DevMind 1.4.0) =====
+ * Feedback de toque/foco para a barra de ferramentas, teclado virtual e botão de executar.
+ * NÃO toca no editor CodeMirror (cursor, seleção, digitação, IME, teclado virtual ficam
+ * intactos — regra dos agentes 04 §7 e 11). Usa tokens do agente 03 e classes do motion.css.
+ */
+
+/* Toque: escala 0.96 + cor brand (funciona em Android e teclado) */
+.ide button:active:enabled,
+.ideTools button:active:enabled,
+.keys button:active:enabled,
+.ideButtons button:active:enabled {
+  transform: scale(0.96);
+  color: var(--brand);
+  background: #342853;
+}
+/* Foco visível acessível na barra de ferramentas (o editor em si mantém outline: 0) */
+.ide button:focus-visible,
+.ideTools button:focus-visible,
+.keys button:focus-visible,
+.ideButtons button:focus-visible,
+.inlineProblem button:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--purple));
+  outline-offset: 2px;
+}
+/* Hover apenas em ponteiro fino */
+@media (hover: hover) and (pointer: fine) {
+  .ide button:hover:enabled,
+  .ideTools button:hover:enabled,
+  .keys button:hover:enabled {
+    color: #d7c1ff;
+    background: #342853;
+  }
+  .ideButtons button:hover:enabled {
+    color: var(--brand);
+  }
+}
+/* Botão de executar (primary): feedback de pressão já vem do style.css (.primary:active) */
+.workbench .run .primary:active:enabled {
+  transform: scale(0.98);
+}
+/* Botão ocupado durante a execução: cursor progresso, sem escala de toque */
+.ide button[aria-busy="true"],
+.workbench .run button[aria-busy="true"] {
+  cursor: progress;
+}
+.ide button[aria-busy="true"]:active,
+.workbench .run button[aria-busy="true"]:active {
+  transform: none;
+}
+/* Erro inline: realce leve ao focar a linha do problema (não anima o editor) */
+.inlineProblem button:focus-visible {
+  outline-color: var(--error, #ffa388);
+}
+.inlineProblem {
+  animation: m-fade var(--motion-med) var(--ease-out) both;
+}
+/* Reduced-motion: corta a escala do toque; cor e foco continuam */
+@media (prefers-reduced-motion: reduce) {
+  .ide button:active:enabled,
+  .ideTools button:active:enabled,
+  .keys button:active:enabled,
+  .ideButtons button:active:enabled,
+  .workbench .run .primary:active:enabled {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .ide button:active:enabled,
+:root[data-motion="reduced"] .ideTools button:active:enabled,
+:root[data-motion="reduced"] .keys button:active:enabled,
+:root[data-motion="reduced"] .ideButtons button:active:enabled,
+:root[data-motion="reduced"] .workbench .run .primary:active:enabled {
+  transform: none;
+}

@@ -37,6 +37,7 @@ import { Catalog, Challenge, Example, Cases, Pages, language } from "./Catalog";
 import { tracks, lessons, projects, lessonFor, groups, modules } from "./data";
 import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
+import { announce } from "./micro";
 import Pixel from "./Pixel";
 const nav = [
   ["Início", House],
@@ -732,7 +733,8 @@ function App() {
             </button>
             <button
               className="hamb"
-              aria-label="Menu"
+              aria-label={menu ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={menu}
               onClick={() => toggle(!menu)}
             >
               {menu ? <X /> : <Menu />}
@@ -961,6 +963,7 @@ function Profile({ s, update, go }) {
             name: e.target.nickname.value.trim() || "dev",
             goal: +e.target.goal.value,
           });
+          announce("Perfil salvo");
           go("inicio");
         }}
       >

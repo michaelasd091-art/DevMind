@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 import { lessons, tracks, groups, modules } from "./data";
-import { ArrowRight, Search, BookOpen, CodeXml } from "lucide-react";
+import {
+  ArrowRight,
+  Search,
+  BookOpen,
+  CodeXml,
+  Copy,
+  Check,
+} from "lucide-react";
+import { copyText, announce } from "./micro";
 export const language = (lang) => (lang === "py" ? "Python" : "JavaScript");
 const norm = (s) =>
   s
@@ -86,6 +94,30 @@ export function Catalog({ order, mission, trackRow, lessonRow, start, s, go }) {
     </section>
   );
 }
+
+/* AGENTE 05 — Botão "Copiar" das respostas/exemplos. Feedback: o ícone troca para Check e vira
+ * o estado .mi-copied (cor --ok) por 1,6 s; o toast global (aria-live) confirma a cópia. */
+export function CopyCode({ text, label = "Copiar" }) {
+  const [done, set] = useState(false);
+  return (
+    <button
+      type="button"
+      className={"link mi-copy" + (done ? " mi-copied" : "")}
+      aria-label={done ? "Copiado" : label}
+      onClick={async () => {
+        const ok = await copyText(text);
+        announce(ok ? "Copiado" : "Não foi possível copiar", ok ? "ok" : "err");
+        if (!ok) return;
+        set(true);
+        setTimeout(() => set(false), 1600);
+      }}
+    >
+      {done ? <Check /> : <Copy />}
+      {done ? "Copiado" : label}
+    </button>
+  );
+}
+
 export function Pages({ list, row }) {
   const [limit, more] = useState(20);
   return (
@@ -112,6 +144,7 @@ export function Challenge({ m, go }) {
       <details>
         <summary>Conferir resposta</summary>
         <pre>{m.lab.expected}</pre>
+        <CopyCode text={m.lab.expected} label="Copiar resposta" />
       </details>
     </article>
   );
@@ -126,6 +159,7 @@ export function Example({ l, go }) {
         </button>
       )}
       <pre>{l.example.code}</pre>
+      <CopyCode text={l.example.code} label="Copiar código" />
       <small>Saída do exemplo</small>
       <pre className="sample">{l.example.answer}</pre>
       <button className="primary" onClick={() => go("pratica/" + l.id)}>
@@ -146,6 +180,7 @@ export function Cases({ l }) {
         <details key={i}>
           <summary>Conferir programa {i + 1}</summary>
           <pre>{c.code}</pre>
+          <CopyCode text={c.code} label="Copiar programa" />
           <pre className="sample">{c.answer}</pre>
         </details>
       ))}

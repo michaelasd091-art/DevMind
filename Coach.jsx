@@ -8,6 +8,7 @@ import {
   BrainCircuit,
   MessageCircleQuestion,
   Upload,
+  LoaderCircle,
 } from "lucide-react";
 import { lessons, projects, tracks, groups, modules } from "./data";
 import { ask, execute, analyzeHistory } from "./services";
@@ -376,12 +377,13 @@ export function Editor({ s, idx, update, result, file, status }) {
           problem={rows.find((row) => row.error)}
         />
         <div className="actions">
-          <small>
+          <small className={busy ? "mi-loading" : ""} role={busy ? "status" : undefined}>
+            {busy && <LoaderCircle />}
             {busy ? "Executando…" : py ? "Python 3 · local" : "QuickJS · local"}
           </small>
           <div className="run">
             {busy ? (
-              <button className="option" onClick={cancel}>
+              <button className="option" aria-busy="true" onClick={cancel}>
                 Interromper
               </button>
             ) : (
@@ -392,9 +394,13 @@ export function Editor({ s, idx, update, result, file, status }) {
             )}
           </div>
         </div>
-        {error && <p>{error}</p>}
+        {error && (
+          <p className="error m-in" role="alert">
+            {error}
+          </p>
+        )}
         {rows.length > 0 && (
-          <div role="status" className="output">
+          <div key={rows.length + "-" + ok} role="status" className="output m-in">
             <h3>
               {ok ? (free ? "Saída" : "Projeto concluído!") : "Vamos corrigir"}
               {!free &&
