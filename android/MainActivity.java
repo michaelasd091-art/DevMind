@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
         // Barra de status/edge-to-edge: no Android 15+ (API 35) a janela desenha atrás das barras do
         // sistema por padrão; garantimos isso aqui e o listener de insets abaixo (API 30+) aplica a área
         // segura (barras + notch + teclado) ao container, cobrindo Android 11 a 15.
-        if (Build.VERSION.SDK_INT >= 35) getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
 
         web = new WebView(this);
         web.setBackgroundColor(0xff101015);
@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 injectViewport();
-                imeVisible = false;
+
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri uri = req.getUrl();
@@ -83,7 +83,7 @@ public final class MainActivity extends Activity {
                 String path = uri.getPath();
                 if (!CLOUD.isEmpty() && CLOUD.equals(uri.getHost()) && "https".equals(uri.getScheme()) &&
                         !req.isForMainFrame() && uri.getUserInfo()==null && uri.getPort()==-1 && path!=null &&
-                        (path.startsWith("/auth/v1/") || path.equals("/rest/v1/rpc/study_sync")
+                        (path.matches("/auth/v1/(signup|token|logout|verify|recover|resend|user)") || path.equals("/rest/v1/rpc/study_sync")
                         || path.equals("/functions/v1/delete-account"))) return null;
                 if (HOST.equals(uri.getHost()) && "https".equals(uri.getScheme()) &&
                         path != null && path.startsWith("/") && !path.contains("..")) {
@@ -98,8 +98,8 @@ public final class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsPrompt(WebView view, String url, String message, String text, JsPromptResult result) {
-                if ("devmind-backup".equals(message) && url.startsWith("https://"+HOST+"/index.html") &&
-                    text!=null && text.length()<12000000 && pendingBackup==null) {
+                if ("devmind-backup".equals(message) && url!=null && ("https://"+HOST+"/index.html").equals(url.split("#",2)[0]) &&
+                    text!=null && text.length()<=12000000 && text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=12000000 && pendingBackup==null) {
                     pendingBackup=text;
                     try {
                         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -154,6 +154,7 @@ public final class MainActivity extends Activity {
         android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
                 | WindowInsets.Type.displayCutout());
         android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+        imeVisible = insets.isVisible(WindowInsets.Type.ime());
         applyInsets(bars, ime.bottom);
         return WindowInsets.CONSUMED;
     }

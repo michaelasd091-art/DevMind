@@ -10,7 +10,13 @@
   <img src="docs/laboratorio.png" width="30%" alt="Busca binária explicada passo a passo no laboratório" />
 </p>
 
-## O que há na versão de desenvolvimento 1.3
+## Android 1.4.0 em teste
+
+A tela inicial mostra a versão, 418 lições e atalhos para Python, JavaScript e projetos. Em **Trilhas**, escolha entre lista e mapa. As lições têm três etapas. O desafio do módulo abre um arquivo separado do rascunho da lição.
+
+Esta compilação local usa o código da branch de interface `feat/devmind-1.4-motion` em `6982889` e incorpora os testes de `feat/devmind-2.0` em `50a98a9`. O código de versão Android é 5. A compilação sem credenciais públicas não pede permissão de internet. Os testes com arquivos extraídos do pacote rodam no Chromium. A instalação em hardware Android segue em aberto.
+
+## Catálogo e projetos
 
 O link de download acima continua apontando para a versão publicada 1.2.0. Para testar as novidades, use o código desta branch e o [guia de compilação](docs/GUIA.md).
 
@@ -22,7 +28,7 @@ Em **Projetos**, crie projetos pessoais com arquivos separados. Em **Perfil**, e
 
 Use Android 9 ou superior e mantenha o Android System WebView atualizado. Baixe o APK pelo link acima e abra o arquivo no aparelho. Se já usa o APK 1.0 deste projeto, instale a atualização por cima para preservar o progresso.
 
-A partir da 1.3, o manifesto declara INTERNET para autenticação e sincronização opcionais. Sem configuração da nuvem, o WebView bloqueia a rede externa. Os testes automatizados usam Chromium, inclusive com arquivos extraídos do APK. A instalação em um aparelho físico ainda precisa ser validada.
+A compilação 1.4 só mantém INTERNET quando o Supabase está configurado. Os testes automatizados usam Chromium, inclusive com arquivos extraídos do APK. A instalação em um aparelho físico ainda precisa ser validada.
 
 [Verificar SHA-256 dos APKs](https://github.com/michaelasd091-art/DevMind/blob/downloads/SHA256SUMS)
 

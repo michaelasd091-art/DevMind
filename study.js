@@ -76,7 +76,8 @@ export function validate(d) {
         (!a.project || a.id < 3) &&
         typeof a.ok === "boolean" &&
         typeof a.date === "string" &&
-        /^[0-9a-f-]{36}$/.test(a.event),
+        (a.at == null || Number.isFinite(a.at)) &&
+        /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(a.event),
     );
   for (const k of [
     "reviews",
@@ -94,7 +95,9 @@ export function validate(d) {
           validId(+id) &&
             Number.isFinite(v.next) &&
             Number.isInteger(v.times) &&
-            Number.isInteger(v.variant),
+            v.times >= 0 &&
+            Number.isInteger(v.variant) &&
+            v.variant >= 0,
         );
       if (k === "code" || k === "working")
         check(typeof v === "string" && v.length <= 1000000);
@@ -120,6 +123,7 @@ export function validate(d) {
             [0, 1, 2].every((i) => v.order.includes(i)) &&
             v.order.length === 3 &&
             Number.isInteger(v.variant) &&
+            v.variant >= 0 &&
             (v.choice == null || [0, 1, 2].includes(v.choice)) &&
             Number.isInteger(v.hint ?? 0) &&
             (v.hint ?? 0) >= 0 &&
@@ -131,7 +135,11 @@ export function validate(d) {
   check((d.imports || []).every((x) => typeof x === "string"));
   check(
     (d.practice || []).every(
-      (a) => record(a) && validId(a.topic) && typeof a.ok === "boolean",
+      (a) =>
+        record(a) &&
+        validId(a.topic) &&
+        Number.isFinite(a.at) &&
+        typeof a.ok === "boolean",
     ),
   );
   return { ...d, done: union(d.done), solved: union(d.solved) };

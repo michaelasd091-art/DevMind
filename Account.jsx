@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Check, CircleAlert } from "lucide-react";
-import { useToast } from "./micro";
+import { useToast, announce } from "./micro";
 import {
   StudyStore,
   loadLocal,
@@ -295,8 +295,9 @@ function Auth() {
 }
 function download(study) {
   const data = backup(study);
+  if (new Blob([data]).size > 12000000) {announce("Este backup ultrapassa o limite de 12 MB.", "err"); return;}
   if (location.hostname === "appassets.androidplatform.net") {
-    window.prompt("devmind-backup", data);
+    if(window.prompt("devmind-backup", data)!=="ok")announce("Não foi possível abrir o destino do backup.", "err");
     return;
   }
   const a = document.createElement("a");

@@ -1,6 +1,12 @@
 # DevMind para Android
 
-O APK é universal e foi compilado para Android 9 ou superior (API 28 a partir da versão 1.0), com Android System WebView atualizado. Na versão 1.3, o APK declara INTERNET para contas opcionais. O modo visitante funciona desde a primeira abertura sem rede. O aplicativo usa uma tela Android em Java, interface React, lógica de orientação e análise em Python no Pyodide e execução de JavaScript em QuickJS.
+O APK é universal e foi compilado para Android 9 ou superior (API 28 a partir da versão 1.0), com Android System WebView atualizado. A partir da 1.4, o script remove INTERNET do manifesto dos pacotes sem Supabase. O modo visitante funciona desde a primeira abertura sem rede. O aplicativo usa uma tela Android em Java, interface React, lógica de orientação e análise em Python no Pyodide e execução de JavaScript em QuickJS.
+
+## Novidades da 1.4
+
+Confira o número de versão no Início e em Perfil. Toque em Python ou JavaScript para abrir os vinte módulos da linguagem. Use **Mapa** para ver a sequência ou a lupa para localizar uma lição. Em uma lição, escolha **Tentar responder** e depois **Verificar resposta**. O botão **Praticar no editor** abre o rascunho da lição. **Abrir desafio do módulo** tem a própria área de trabalho.
+
+Além dos testes abaixo, rode `python3 -B -m unittest test_python test_backend` e `node test_js.mjs`. Para testar a interface do pacote assinado, extraia a pasta assets, exporte `APK_ASSETS` com o caminho dela e rode `node android/smoke.mjs` e `npm run test:mobile`. Verifique o certificado e o versionCode antes de instalar por cima de um APK antigo. Faça uma cópia do progresso em **Perfil → Exportar meus dados** antes da atualização.
 
 ## Para estudar
 

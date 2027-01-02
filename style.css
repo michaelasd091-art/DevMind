@@ -3765,3 +3765,48 @@ kbd {
   animation: none !important;
   stroke-dashoffset: var(--b-off, 0) !important;
 }
+
+/* Acesso direto às duas linguagens na primeira tela. */
+[hidden] {display:none!important}
+.courses {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.courses button {display:grid;text-align:left;padding:16px 18px;gap:7px;border-radius:16px;color:var(--ink);border:1px solid var(--edge);background:linear-gradient(115deg,var(--base),var(--surface))}
+.course-py {--ink:#77e6d7;--edge:#265953;--base:#153b3e}
+.course-js {--ink:#ffda83;--edge:#62492c;--base:#362b20}
+.courses strong {font-family:var(--font-display,"Space Grotesk Variable",sans-serif);font-size:20px;letter-spacing:-.035em}
+.courses small {color:var(--text-2);font-size:13px}
+.courses meter {width:100%;margin:3px 0 0;height:6px;--accent:var(--ink)}
+.courses meter::-webkit-meter-optimum-value {background:var(--ink)}
+.home-links {margin:4px 0 10px;gap:8px;flex-wrap:wrap}
+.home-links button {min-height:44px}
+.lesson-stage {scroll-margin-top:20px}
+.lesson-stage:focus {outline:0}
+.lesson-stage .sample {margin-bottom:16px}
+.inner .lesson-review .panel {padding:0;border:none;box-shadow:none}
+.inner .lesson-review .panel p {margin:8px 0}
+@media (max-width:500px) {
+  .courses button {padding:13px 12px}
+  .courses strong {font-size:18px}
+  .courses .lucide {width:16px}
+  .home-links button {font-size:13px;gap:5px}
+  .bento-greet .b-when {margin-top:0}
+  .bento-home .greeting {margin-bottom:15px}
+  .row .grow>.between {flex-wrap:wrap;gap:3px 10px}
+}
+:root[data-theme=light] body {background:var(--bg);color:var(--text)}
+:root[data-theme=light] :is(.course-py,.course-js) {--edge:var(--border);--base:var(--surface-2);--ink:var(--teal)}
+:root[data-theme=light] .course-js {--ink:var(--amber)}
+:root[data-theme=light] :is(header,.dock,.ide,.hero,.zen,.keys,nav.open,.output,.resume,.inner pre,.panel input,.panel select,.lookup,.keyboard) {
+ --text:#f6f5fc;--text-muted:#c8c6d8;--text-2:#dad5ea;--brand:#bea7ff;--purple:#bea7ff;--muted:#c8c6d8;--editor-bg:#111119;--surface:#191920;--surface-2:#21212d;--surface-3:#292934;--ok:#76e2b8;--error:#ffa388;--cta:#b399ff;--cta-ink:#1b1033;
+ color:#f6f5fc;color-scheme:dark
+}
+:root[data-theme=light] :is(.option,.upload,.answer,.lookup,input,select,.inner .panel textarea){background:var(--surface-2);color:var(--text);border-color:var(--border)}
+:root[data-theme=light] .option.selected {background:var(--brand-wash);color:var(--brand);border-color:var(--brand)}
+:root[data-theme=light] :is(.lookup,.panel input,.panel select){background:#191920;color:white}
+:root[data-theme=light] :is(.panel,.row,.catalog) small{color:var(--text-muted)}
+:root[data-theme=light] :is(.row,.option):hover{background:var(--surface-2);color:var(--text)}
+:root[data-theme=light] .panel .label {color:var(--brand)}
+/* Keep lateral lesson transitions inside the viewport during entry. */
+.shell {overflow-x:clip}
+.lesson-stage, .lesson-review, .lesson-review .grow {min-width:0;overflow-wrap:anywhere}
+.lesson-stage button {max-width:100%;white-space:normal}
+.lesson-stage pre {max-width:100%;overflow-x:auto}

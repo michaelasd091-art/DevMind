@@ -8,7 +8,8 @@ const browser = await chromium.launch({
 });
 try {
   const p = await browser.newPage({ viewport: { width: 360, height: 800 } });
-  p.on("pageerror", (e) => console.log(e.message));
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
   const url = "http://127.0.0.1:3000/";
   p.setDefaultTimeout(45000);
   await p.addInitScript(() => {
@@ -54,6 +55,9 @@ try {
     await go("trilhas");
     await p.fill("input[type=search]", l.uid);
     await p.locator(".catalog .row").first().click();
+    await p.getByRole("button", { name: "Tentar responder" }).waitFor();
+    assert.equal(await p.locator(".more-toggle:visible").count(), 0);
+    await click("Tentar responder");
     await p.getByText(l.question, { exact: true }).waitFor();
     assert.equal(await p.locator("pre").first().textContent(), l.example.code);
     assert.equal(await p.getByText("Ver solução", { exact: true }).count(), 0);
@@ -78,14 +82,22 @@ try {
     await p.waitForSelector(".success");
     await fit();
     await p.reload();
+    await click("Tentar responder");
     await p.getByText(l.practice.question, { exact: true }).waitFor();
     assert.equal(await p.getByText("Ver solução", { exact: true }).count(), 0);
     const next = await options.allTextContents();
     await options.nth(next.indexOf(l.practice.options[0])).click();
     await click("Verificar resposta");
     await p.waitForSelector(".success");
-    await click("Abrir no editor");
+    await click("Praticar no editor");
     await p.waitForSelector(".cm-line");
+    await p.waitForFunction(
+      (expected) =>
+        [...document.querySelectorAll(".cm-line")]
+          .map((x) => x.textContent)
+          .join("\n") === expected,
+      l.example.code,
+    );
     assert.equal(await contents(p), l.example.code);
     await enter(p, "# " + l.uid);
     await p.reload();
@@ -123,6 +135,7 @@ try {
     }
   }
   console.log("legacy, variants, XP, drafts, layouts OK");
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }

@@ -80,6 +80,7 @@ import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
 import { announce } from "./micro";
 import Pixel from "./Pixel";
+import {version} from "./package.json";
 const nav = [
   ["Início", House],
   ["Trilhas", Layers],
@@ -692,7 +693,7 @@ function BentoHome({ s, days, xp, due, mission, plan, pending, start, go, trackR
       <div className="between greeting bento-greet">
         <div>
           <p className="b-when">
-            <g.Icon aria-hidden="true" /> {g.text} · {now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+            <g.Icon aria-hidden="true" /> DevMind {version} · {lessons.length} lições
           </p>
           <h1 className="b-hi">
             {g.text}, {s.name}! <span className="hand" aria-hidden="true">{mist}</span>
@@ -705,6 +706,21 @@ function BentoHome({ s, days, xp, due, mission, plan, pending, start, go, trackR
         </span>
       </div>
 
+      <div className="courses">
+        {["py","js"].map(lang=>{
+          const list=lessons.filter(l=>l.lang===lang && l.example)
+          const done=list.filter(l=>s.done.includes(l.id)).length
+          return <button key={lang} className={"course-"+lang} onClick={()=>go("trilhas/"+lang)}>
+            <span className="between"><strong>{language(lang)}</strong><ArrowUpRight/></span>
+            <small>{done} de {list.length} lições</small>
+            <meter aria-label={language(lang)} max={list.length} value={done}/>
+          </button>
+        })}
+      </div>
+      <div className="home-links between">
+        <button className="link" onClick={()=>go("projetos")}><FolderCode/> Meus projetos</button>
+        <button className="link" onClick={()=>go("trilhas")}><Layers/> Todas as trilhas</button>
+      </div>
       <div className="bento-grid" ref={grid}>
         {/* Missão do dia / continuar estudando */}
         <section className="hero bento-card b-mission span2" aria-labelledby="bemo-missao">
@@ -823,7 +839,7 @@ function BentoHome({ s, days, xp, due, mission, plan, pending, start, go, trackR
               </span>
               <span>
                 <strong>Laboratório</strong>
-                <small>Rode seu código</small>
+                <small>Veja algoritmos em ação</small>
               </span>
             </button>
             <button className="b-shortcut" onClick={() => go("trilhas")} aria-label="Abrir as trilhas de estudo">
@@ -1325,7 +1341,7 @@ function content() {
       );
     if (path === "trilhas")
       return (
-        <Catalog {...{ order, mission, trackRow, lessonRow, start, s, go }} />
+        <Catalog initial={arg} {...{ order, mission, trackRow, lessonRow, start, s, go }} />
       );
     if (path === "trilha" && tracks[idx])
       return (
@@ -1916,6 +1932,7 @@ function CommandPalette({ onClose, go, start }) {
 }
 function Lesson({ lesson, result, go, done, next, start, s, update }) {
   const [l] = state(lesson);
+  const [alreadyDone] = state(done);
   const { store } = React.useContext(Session);
   const [variant] = state(s.reviews[l.id]?.variant || 0);
   const [saved] = state(() => {
@@ -1939,12 +1956,12 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
     };
   });
   const [choice, pick] = state(saved.choice ?? null),
-    [hint, help] = state(Math.min(saved.hint || 0, 3)),
+    [hint, help] = state(Math.min(saved.hint || 0, saved.tried ? 3 : 2)),
     [feedback, show] = state(null);
   const order = saved.order,
     [tried, mark] = state(Boolean(saved.tried)),
     attempted = tried || feedback !== null;
-  const [stage, setStage] = state("conceito");
+  const [stage, setStage] = state(saved.stage === "tentativa" ? "tentativa" : "conceito");
   const [more, toggleMore] = state(false);
   const [attempt, bump] = state(0);
   const dir = React.useRef("fwd");
@@ -1957,10 +1974,10 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
       update((prev) => ({
         answers: {
           ...prev.answers,
-          [l.id]: { variant, order, choice, hint, tried },
+          [l.id]: { variant, order, choice, hint, tried, stage:stage==="revisao"?"tentativa":stage },
         },
       }));
-  }, [choice, hint, tried]);
+  }, [choice, hint, tried, stage]);
   // Transição de etapa: avanço entra da direita (direction "left"), voltar da esquerda ("right").
   // Na entrada da lição, o conteúdo sobe (empilhamento), conforme o design-system.
   const entered = React.useRef(false);
@@ -1972,6 +1989,8 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
       animateIn(el, { direction: "up", distance: "large", duration: "slow" });
       return;
     }
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:"start"});
     animateIn(el, {
       direction: dir.current === "back" ? "right" : "left",
       distance: "large",
@@ -2122,6 +2141,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
                 </button>
               )}
               <button
+                hidden={!attempted}
                 className="link more-toggle"
                 aria-expanded={more}
                 onClick={() => toggleMore(!more)}
@@ -2129,7 +2149,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
                 {more ? "Entendi, fechar" : "Quer entender mais?"}{" "}
                 <ChevronDown className={more ? "flip" : ""} />
               </button>
-              {more && (
+              {more && attempted && (
                 <div className="more-body" ref={moreRef}>
                   <p>{l.why}</p>
                   {l.example && l.cases && l.cases.length > 0 ? (
@@ -2151,6 +2171,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
         )}
         {stage === "tentativa" && (
           <article className="panel">
+            {l.example&&<><p>{l.info}</p><pre>{l.example.code}</pre><small>Saída do exemplo</small><pre className="sample">{l.example.answer}</pre></>}
             <h3>{l.question}</h3>
             <div
               className="list options"
@@ -2199,11 +2220,11 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
               </button>
               <button
                 className="link"
-                disabled={hint >= 3}
+                disabled={hint >= (attempted?3:2)}
                 onClick={() => help(hint + 1)}
               >
                 <Lightbulb />
-                {hintBtn[0]}
+                {!attempted&&hint>=2?"Pistas usadas":hintBtn[0]}
               </button>
               <button className="link" onClick={goBack}>
                 <ArrowLeft /> Voltar ao conceito
@@ -2235,7 +2256,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
                 <h3 className={feedback ? "success" : "error"}>
                   {feedback ? "Deu certo." : "Quase."}
                 </h3>
-                {feedback && !done && (
+                {feedback && !alreadyDone && (
                   <small className="xp-note">+100 XP · revisão agendada</small>
                 )}
                 <p>
@@ -2250,6 +2271,7 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
                 </p>
               </div>
             </div>
+            {l.example ? <Cases l={l}/> : <p>{l.why}</p>}
             {!feedback && l.example && errLine >= 0 && (
               <div className="code-hint">
                 <small>Confira a linha {errLine + 1}:</small>
@@ -2327,7 +2349,8 @@ function Profile({ s, update, go }) {
   return (
     <>
       <h1>Meu perfil</h1>
-      <p>Seus dados ficam salvos neste aparelho.</p>
+      <p>DevMind {version} · Seus dados ficam salvos neste aparelho.</p>
+      <Account />
       <form
         ref={profileForm}
         className="panel"
@@ -2367,7 +2390,6 @@ function Profile({ s, update, go }) {
         <button className="primary">Salvar perfil</button>
       </form>
       <HistoryImport {...{ s, update }} />
-      <Account />
     </>
   );
 }

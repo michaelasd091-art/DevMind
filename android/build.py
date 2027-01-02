@@ -19,6 +19,13 @@ pw = keys/"password"
 def cmd(*args):
     run([str(a) for a in args], check=True)
 
+# Keep the Java allowlist and the public browser client in the same mode.
+endpoint=os.getenv("VITE_SUPABASE_URL","")
+public_key=os.getenv("VITE_SUPABASE_PUBLISHABLE_KEY","")
+if endpoint or public_key:
+    if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co",endpoint) or not re.fullmatch(r"sb_publishable_[a-zA-Z0-9_-]+",public_key):
+        raise ValueError("Informe a URL HTTPS e a chave pública do mesmo projeto.")
+os.environ.update(VITE_SUPABASE_URL=endpoint,VITE_SUPABASE_PUBLISHABLE_KEY=public_key)
 cmd("npm","run","build")
 with TemporaryDirectory() as temp:
     tmp=Path(temp)
@@ -27,11 +34,13 @@ with TemporaryDirectory() as temp:
     dex=tmp/"dex"
     dex.mkdir()
     cmd(tools/"aapt2","compile","--dir","android/res","-o",res)
-    cmd(tools/"aapt2","link","-o",raw,"--manifest","android/AndroidManifest.xml",
+    manifest=tmp/"AndroidManifest.xml"
+    xml=Path("android/AndroidManifest.xml").read_text()
+    if not os.getenv("VITE_SUPABASE_URL"):
+        xml=xml.replace('<uses-permission android:name="android.permission.INTERNET"/>','')
+    manifest.write_text(xml)
+    cmd(tools/"aapt2","link","-o",raw,"--manifest",manifest,
         "-I",platform,"--min-sdk-version","28","--target-sdk-version","35",res)
-    endpoint=os.getenv("VITE_SUPABASE_URL","")
-    if endpoint and not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co",endpoint):
-        raise ValueError("Use a origem HTTPS exata do Supabase")
     host=endpoint.removeprefix("https://")
     activity=tmp/"MainActivity.java"
     activity.write_text(Path("android/MainActivity.java").read_text().replace("__SUPABASE_HOST__",host))

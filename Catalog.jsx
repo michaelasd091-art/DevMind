@@ -39,8 +39,8 @@ function filterCount(s, key) {
   return { done, total, tracks: list };
 }
 
-export function Catalog({ order, mission, trackRow, lessonRow, start, s, go }) {
-  const [filter, set] = useState(lessons[s.current]?.lang || "py");
+export function Catalog({ initial, order, mission, trackRow, lessonRow, start, s, go }) {
+  const [filter, set] = useState(["py","js"].includes(initial)?initial:lessons[s.current]?.lang || "py");
   const [term, search] = useState("");
   const [view, setView] = useState("lista"); // "lista" (acessível) | "mapa" (visual)
   const query = norm(term);
@@ -200,7 +200,7 @@ export function Challenge({ m, go }) {
       </div>
       <p>{m.lab.task}</p>
       <button className="link" onClick={() => go("desafio/" + m.trackIndex)}>
-        Praticar no editor <ArrowRight />
+        Abrir desafio do módulo <ArrowRight />
       </button>
       <details>
         <summary>Conferir resposta</summary>

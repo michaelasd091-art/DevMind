@@ -233,7 +233,7 @@ function Olhos({ tipo, color }) {
     ...linhas.map((linha, ly) =>
       linha
         ? xs.map((bx, i) =>
-            linha.split("").map(
+            (Array.isArray(linha) ? linha[i] : linha).split("").map(
               (v, x) =>
                 v != "_" && (
                   <rect
@@ -300,7 +300,7 @@ export default function Pixel({
   const umavez = !aoRepetir;
   const classes = [
     "pdm",
-    "pdm-" + ativo,
+    conf.anim || "pdm-" + ativo,
     olhos ? "pdm-cara" : "",
     conf.anim && umavez ? "pdm-umavez" : "",
     ativo == "fim" ? "pdm-marca" : "",
@@ -323,7 +323,7 @@ export default function Pixel({
           width={size}
           height={size}
           viewBox={
-            (pad ? -pad + " " -pad + " " : "0 0 ") +
+            (pad ? -pad + " " + -pad + " " : "0 0 ") +
             (w + pad * 2) +
             " " +
             (h + pad * 2)
