@@ -104,7 +104,37 @@ export async function attachScreenshot(
   const dir = path.join(SCREENSHOTS_DIR, testInfo.project.name);
   const filePath = path.join(dir, fileName);
 
-  await page.screenshot({ path: filePath, fullPage: true });
+  // No mobile a página inteira passa de 32767px de altura *física* (altura
+  // CSS × devicePixelRatio) e o Playwright recusa o fullPage. Nesse caso
+  // capturamos a página inteira até o limite com `clip`.
+  const MAX_PX = 32767;
+  const metrics = await page.evaluate(() => ({
+    height: Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight,
+    ),
+    width: Math.max(
+      document.documentElement.scrollWidth,
+      document.body.scrollWidth,
+    ),
+    scale: window.devicePixelRatio || 1,
+  }));
+  const maxCssHeight = Math.floor(MAX_PX / metrics.scale);
+  const maxCssWidth = Math.floor(MAX_PX / metrics.scale);
+
+  if (metrics.height <= maxCssHeight && metrics.width <= maxCssWidth) {
+    await page.screenshot({ path: filePath, fullPage: true });
+  } else {
+    await page.screenshot({
+      path: filePath,
+      clip: {
+        x: 0,
+        y: 0,
+        width: Math.min(metrics.width, maxCssWidth),
+        height: Math.min(metrics.height, maxCssHeight),
+      },
+    });
+  }
   await testInfo.attach(`screenshot: ${label}`, {
     path: filePath,
     contentType: "image/png",
