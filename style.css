@@ -1420,3 +1420,400 @@ html.android-native.kb-open .zen .surface .cm-editor .cm-scroller {
     transform: scale(1.08);
   }
 }
+
+/* ===== AGENTE 09 — Trilhas interativas (mapa de aprendizado visual) =====
+ * Vista "Mapa" de Catalog.jsx (Paths.jsx): trilha vertical de nós conectados
+ * com estados concluído / atual / próximo. Usa SOMENTE tokens do Agente 03 e
+ * os utilitários de motion (motion.css/motion.js). Nenhuma regra existente é
+ * alterada; tudo fica sob o prefixo .path-. */
+.catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 22px;
+}
+.catalog-toolbar .actions.tabs {
+  margin: 0;
+}
+.option-count {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  margin-left: 6px;
+}
+.option.selected .option-count {
+  color: inherit;
+  opacity: 0.85;
+}
+/* Alternador Lista / Mapa */
+.view-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+.view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  color: var(--text-muted);
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    background var(--motion-fast) var(--ease-out);
+}
+.view-switch button.selected {
+  background: var(--brand-wash);
+  color: var(--brand);
+}
+.view-switch button:hover {
+  color: var(--text);
+}
+
+/* ---- Mapa ---- */
+.path-map {
+  display: grid;
+  gap: 18px;
+}
+.path-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.path-summary strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.path-summary-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.path-tracks {
+  display: grid;
+  gap: 10px;
+}
+.path-more {
+  justify-self: center;
+  margin-top: 4px;
+}
+
+/* ---- Trilha (segmento vertical) ---- */
+.path-track {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background var(--motion-fast) var(--ease-out);
+}
+.path-track.is-open {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.path-track-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  text-align: left;
+  min-height: 64px;
+}
+.path-track-head:hover {
+  background: var(--surface-2);
+}
+.path-track-tile {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+.path-track-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.path-track-info strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.path-track-info small {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.path-track-meter {
+  width: 84px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.path-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.path-track-chev {
+  color: var(--text-muted);
+  transition: transform var(--motion-med) var(--ease-out);
+  flex-shrink: 0;
+}
+.path-track-head.open .path-track-chev {
+  transform: rotate(180deg);
+}
+
+/* ---- Nós conectados (trilha vertical) ---- */
+.path-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 6px 18px 20px 24px;
+  display: grid;
+  gap: 0;
+}
+.path-node {
+  position: relative;
+  display: flex;
+  padding-left: 56px;
+  min-height: 72px;
+}
+/* Linha de conexão entre nós (vem do centro do marcador anterior) */
+.path-node::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.path-node:first-child::before {
+  top: 50%;
+}
+.path-node:last-child::before {
+  bottom: 50%;
+}
+.path-node-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 4px;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  transition: background var(--motion-fast) var(--ease-out);
+}
+.path-node-btn:hover {
+  background: var(--surface-2);
+}
+/* Marcador circular do nó */
+.path-node-dot {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  z-index: 1;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    background var(--motion-fast) var(--ease-out);
+}
+.path-node-btn:hover .path-node-dot {
+  transform: translateY(-50%) scale(1.06);
+}
+.path-node-label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.path-node-label strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.path-node-label small {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.path-node-chev {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+/* Estado: concluído */
+.path-node.pm-done .path-node-dot {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--node) 20%, var(--surface));
+  color: var(--node);
+}
+.path-node.pm-done::before {
+  background: color-mix(in srgb, var(--node) 55%, var(--border));
+}
+/* Estado: atual (em andamento) */
+.path-node.pm-current .path-node-dot {
+  border-color: var(--node);
+  background: color-mix(in srgb, var(--node) 22%, var(--surface));
+  color: var(--node);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node) 18%, transparent);
+}
+.path-node.pm-current::before {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--node) 55%, var(--border)) 50%,
+    var(--border)
+  );
+}
+.path-node.pm-current .path-node-label strong {
+  color: var(--text);
+}
+.path-node.pm-current .path-node-label small {
+  color: var(--node);
+  font-weight: 600;
+}
+/* Estado: próxima */
+.path-node.pm-next .path-node-dot {
+  border-color: color-mix(in srgb, var(--node) 60%, var(--border));
+  color: var(--node);
+  background: color-mix(in srgb, var(--node) 10%, var(--surface));
+}
+.path-node.pm-next .path-node-label small {
+  color: var(--text-2);
+}
+/* Estado: futura */
+.path-node.pm-upcoming .path-node-label strong {
+  color: var(--text-2);
+  font-weight: 550;
+}
+.path-node.pm-upcoming .path-node-dot {
+  opacity: 0.85;
+}
+
+/* Busca no mapa: grade simples de resultados */
+.path-search {
+  padding: 8px 4px 8px 4px;
+  margin: 0;
+}
+.path-search .path-node {
+  padding-left: 56px;
+  min-height: 64px;
+}
+.path-search .path-node::before {
+  display: none;
+}
+
+/* Estado vazio (local, com ícone) */
+.path-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  background: var(--surface);
+}
+.path-empty svg {
+  color: var(--text-faint);
+}
+.path-empty p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.path-empty small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Entrada dos cabeçalhos de trilha */
+.path-track-head {
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    opacity var(--motion-med) var(--ease-out);
+}
+.path-track-head:not(.is-in) {
+  opacity: 0;
+}
+.path-track-head.is-in {
+  opacity: 1;
+}
+
+/* Reduced-motion: sem animações; apenas o estado final */
+@media (prefers-reduced-motion: reduce) {
+  .path-track-head:not(.is-in) {
+    opacity: 1;
+  }
+  .path-track-chev,
+  .path-node-dot,
+  .path-track,
+  .view-switch button {
+    transition: none;
+  }
+}
+:root[data-motion="reduced"] .path-track-head:not(.is-in) {
+  opacity: 1;
+}
+:root[data-motion="reduced"] .path-track-chev,
+:root[data-motion="reduced"] .path-node-dot,
+:root[data-motion="reduced"] .path-track,
+:root[data-motion="reduced"] .view-switch button {
+  transition: none;
+}
+
+/* Celular estreito */
+@media (max-width: 560px) {
+  .path-track-head {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .path-track-meter {
+    width: 48px;
+  }
+  .path-nodes {
+    padding: 4px 12px 16px 14px;
+  }
+  .path-node {
+    padding-left: 50px;
+  }
+  .path-node::before {
+    left: 19px;
+  }
+  .path-node-dot {
+    width: 40px;
+    height: 40px;
+  }
+  .view-switch button {
+    padding: 8px 10px;
+  }
+  .option-count {
+    display: none;
+  }
+}
