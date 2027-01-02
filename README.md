@@ -2,7 +2,7 @@
 
 **Aprenda Python e JavaScript no Android, mesmo sem internet.** Escreva código, execute testes e revise seus erros em português. O aplicativo inclui 18 lições, três projetos e um laboratório visual. Não exige conta.
 
-[**Baixar APK 1.1.0**](https://github.com/michaelasd091-art/DevMind/releases/download/v1.1.0/DevMind-1.1.0.apk) · [Apresentação em PDF](docs/DevMind.pdf) · [Versões](https://github.com/michaelasd091-art/DevMind/releases) · [Como contribuir](CONTRIBUTING.md)
+[**Baixar APK 1.2.0**](https://github.com/michaelasd091-art/DevMind/releases/download/v1.2.0/DevMind-1.2.0.apk) · [Apresentação em PDF](docs/DevMind.pdf) · [Versões](https://github.com/michaelasd091-art/DevMind/releases) · [Como contribuir](CONTRIBUTING.md)
 
 <p align="center">
   <img src="docs/inicio.png" width="30%" alt="Página inicial com a missão de busca binária" />

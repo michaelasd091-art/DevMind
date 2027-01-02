@@ -30,7 +30,7 @@ for x in range(215,355,8):
 pdf.restoreState()
 label(30,790,"DevMind",37,'bold')
 label(32,763,"Python e JavaScript no Android",13,'bold')
-label(32,739,"Versão 1.1.0  /  Código aberto",11,'mono','#ede2ff')
+label(32,739,"Versão 1.2.0  /  Código aberto",11,'mono','#ede2ff')
 label(30,623,'Aprenda programando, mesmo sem internet.',20,'bold')
 pdf.drawImage('docs/editor.png',28,155,200,433)
 def section(y,heading,lines):
@@ -58,7 +58,7 @@ section(235,"Contribua pelo GitHub",[
 pdf.setFillColor(HexColor('#211c36'))
 pdf.rect(0,0,600,135,fill=1,stroke=0)
 label(30,105,"Android 9 ou superior com WebView atualizado",11,'bold')
-for x,name,url in [(30,'Baixar APK',repo+'/raw/downloads/DevMind-1.1.0.apk'),(172,'Ver código',repo),(314,'Contribuir',repo+'/blob/main/CONTRIBUTING.md')]:
+for x,name,url in [(30,'Baixar APK',repo+'/raw/downloads/DevMind-1.2.0.apk'),(172,'Ver código',repo),(314,'Contribuir',repo+'/blob/main/CONTRIBUTING.md')]:
     pdf.setFillColor(HexColor('#bea6ff'))
     pdf.roundRect(x,53,128,34,7,fill=1,stroke=0)
     label(x+64-fonts.stringWidth(name,'bold',11)/2,66,name,11,'bold','#21113e')
