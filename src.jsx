@@ -38,6 +38,7 @@ import { tracks, lessons, projects, lessonFor, groups, modules } from "./data";
 import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
 import Pixel from "./Pixel";
+import { animateIn, pulse } from "./motion.js";
 const nav = [
   ["Início", House],
   ["Trilhas", Layers],
@@ -772,6 +773,17 @@ function App() {
     </>
   );
 }
+/* AGENTE 10 — Experiência das lições (DevMind 1.4.0 "Motion Experience")
+ * Etapas com transição (conceito → tentativa → revisão), divulgação progressiva
+ * ("Quer entender mais?"), feedback em ≤300 ms com mascote, pistas em 3 níveis,
+ * progresso da lição e teclado. Preserva o StudyStore (acertos, XP, reviews,
+ * variant, legacy) e não anima linhas de código (só cor/opacidade). */
+const LESSON_HINT_STEPS = [
+  ["Quer uma pista?", "Pista"],
+  ["Mostrar um trecho", "Trecho"],
+  ["Ver solução comentada", "Solução"],
+];
+const LESSON_STAGES = ["conceito", "tentativa", "revisao"];
 function Lesson({ lesson, result, go, done, next, start, s, update }) {
   const [l] = state(lesson);
   const { store } = React.useContext(Session);
@@ -797,11 +809,19 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
     };
   });
   const [choice, pick] = state(saved.choice ?? null),
-    [hint, help] = state(saved.hint || 0),
+    [hint, help] = state(Math.min(saved.hint || 0, 3)),
     [feedback, show] = state(null);
   const order = saved.order,
     [tried, mark] = state(Boolean(saved.tried)),
     attempted = tried || feedback !== null;
+  const [stage, setStage] = state("conceito");
+  const [more, toggleMore] = state(false);
+  const [attempt, bump] = state(0);
+  const dir = React.useRef("fwd");
+  const stageRef = React.useRef(null);
+  const feedbackRef = React.useRef(null);
+  const optionsRef = React.useRef(null);
+  const moreRef = React.useRef(null);
   useEffect(() => {
     if (feedback !== true)
       update((prev) => ({
@@ -811,113 +831,339 @@ function Lesson({ lesson, result, go, done, next, start, s, update }) {
         },
       }));
   }, [choice, hint, tried]);
+  // Transição de etapa: avanço entra da direita (direction "left"), voltar da esquerda ("right").
+  // Na entrada da lição, o conteúdo sobe (empilhamento), conforme o design-system.
+  const entered = React.useRef(false);
+  React.useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (!entered.current) {
+      entered.current = true;
+      animateIn(el, { direction: "up", distance: "large", duration: "slow" });
+      return;
+    }
+    animateIn(el, {
+      direction: dir.current === "back" ? "right" : "left",
+      distance: "large",
+      duration: "slow",
+    });
+  }, [stage]);
+  // Feedback de acerto: pulsa o cartão (240–320 ms) sem depender do mascote.
+  React.useLayoutEffect(() => {
+    if (feedback === true && feedbackRef.current)
+      pulse(feedbackRef.current, { scale: 0.04, duration: 280, glow: true });
+  }, [feedback, attempt]);
   const last = modules[l.t]?.lessonIds.at(-1) === l.id;
-  const hints = [
-    "Qual parte do enunciado determina o resultado?",
+  const pos =
+    modules[l.t]?.lessonIds.indexOf(l.id) ?? -1;
+  const posLabel =
+    pos >= 0 ? "Lição " + (pos + 1) + " de " + modules[l.t].lessonIds.length : "";
+  // Pistas em 3 níveis: pista → trecho → solução comentada (microcopy do design-system).
+  const hintTexts = [
     l.hint,
-    l.info,
-    "Elimine esta alternativa: " + l.options[2],
+    l.example ? l.example.code : l.info,
     l.options[0] + ". " + l.why,
   ];
+  const hintBtn = LESSON_HINT_STEPS[Math.min(hint, LESSON_HINT_STEPS.length - 1)];
+  const correct = l.options[0];
+  // Destaque da linha exata do erro no código (só cor/opacidade, nunca animar linhas).
+  function errorLine() {
+    const code = l.example?.code;
+    if (!code) return -1;
+    const lines = code.split("\n");
+    const m = String(l.hint || "").match(/\d+/);
+    if (m) {
+      const i = lines.findIndex((ln) => ln.includes(m[0]));
+      if (i >= 0) return i;
+    }
+    return lines.length - 1;
+  }
+  const errLine = feedback === false ? errorLine() : -1;
+  function advance(st) {
+    dir.current = "fwd";
+    setStage(st);
+  }
+  function goBack() {
+    dir.current = "back";
+    setStage(stage === "revisao" ? "tentativa" : "conceito");
+  }
+  function verify() {
+    if (choice === null) {
+      help(0);
+      return;
+    }
+    mark(true);
+    result(l.id, !choice);
+    show(!choice);
+    bump((n) => n + 1);
+    advance("revisao");
+  }
+  // Explicação progressiva ("Quer entender mais?"): entra com animateIn 200 ms.
+  React.useLayoutEffect(() => {
+    if (more && moreRef.current)
+      animateIn(moreRef.current, {
+        direction: "up",
+        distance: "small",
+        duration: "med",
+      });
+  }, [more]);
+  // Teclado: Enter verifica, setas percorrem as opções (só quando o foco está nas opções).
+  function onKey(e) {
+    if (stage !== "tentativa" || feedback === true) return;
+    const opts = optionsRef.current?.querySelectorAll(".option");
+    if (!opts || !opts.length) return;
+    const onOption = e.target?.classList?.contains("option");
+    const idx = order.indexOf(choice);
+    if (onOption && (e.key === "ArrowDown" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      const pos = (idx + 1) % order.length;
+      pick(order[pos]);
+      show(null);
+      opts[pos]?.focus();
+    } else if (onOption && (e.key === "ArrowUp" || e.key === "ArrowLeft")) {
+      e.preventDefault();
+      const pos = (idx - 1 + order.length) % order.length;
+      pick(order[pos]);
+      show(null);
+      opts[pos]?.focus();
+    } else if (onOption && e.key === "Enter") {
+      // Enter na opção já selecionada verifica; senão deixa o clique nativo selecionar.
+      const focusedIdx = Array.prototype.indexOf.call(opts, e.target);
+      if (order[focusedIdx] === choice) {
+        e.preventDefault();
+        verify();
+      }
+    }
+  }
   return (
     <>
       <h1>{l.title}</h1>
       {l.example && (
         <p>
           {l.uid} · {language(l.lang)} · {l.level}
+          {posLabel ? " · " + posLabel : ""}
         </p>
       )}
       <p>{l.desc}</p>
-      <article className="panel">
-        <div className="label">
-          <BookOpen /> CONCEITO
-        </div>
-        <p>{l.info}</p>
-        {l.example && <Example l={l} go={go} />}
-        {[0, 3, 5].includes(l.id) && (
-          <button
-            className="link"
-            onClick={() =>
-              go("laboratorio/" + (l.id === 3 ? 2 : l.id === 5 ? 1 : 0))
+      <div className="lesson-progress" aria-label="Progresso da lição">
+        {LESSON_STAGES.map((st) => (
+          <span
+            key={st}
+            className={
+              "lesson-step" +
+              (stage === st ? " active" : "") +
+              (LESSON_STAGES.indexOf(st) < LESSON_STAGES.indexOf(stage)
+                ? " done"
+                : "")
             }
           >
-            <FlaskConical /> Visualizar no laboratório
-          </button>
-        )}
-      </article>
-      <article className="panel">
-        <h3>{l.question}</h3>
-        <div className="list">
-          {order.map((i) => (
-            <button
-              disabled={feedback === true}
-              className={"option " + (choice === i ? "selected" : "")}
-              key={i}
-              onClick={() => {
-                pick(i);
-                show(null);
-              }}
-            >
-              {l.options[i]}
-            </button>
-          ))}
-        </div>
-        {hint > 0 && (
-          <p>
-            Ajuda {hint}/{l.example && !attempted ? 3 : 5} • {hints[hint - 1]}
-          </p>
-        )}
-        {feedback !== null && (
-          <p role="status" className={feedback ? "success" : "error"}>
-            {feedback
-              ? (done ? "Acertou! " : "Acertou! +100 XP. ") +
-                l.why +
-                " Revisão agendada."
-              : "Ainda não. " + l.hint}
-          </p>
-        )}
-        <div className="actions">
-          {feedback === true ? (
-            <>
-              <button
-                className="primary"
-                onClick={() => (next ? start(next.id) : go("projetos"))}
-              >
-                {next ? "Próxima missão" : "Ver projetos"} <ArrowRight />
-              </button>
-              <button className="link" onClick={() => go("inicio")}>
-                Voltar ao início
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                className="primary"
-                disabled={choice === null || feedback === false}
-                onClick={() => {
-                  if (!choice) {
-                    help(0);
+            {st === "conceito"
+              ? "Conceito"
+              : st === "tentativa"
+                ? "Tentativa"
+                : "Revisão"}
+          </span>
+        ))}
+      </div>
+      <div
+        className="lesson-stage"
+        ref={stageRef}
+        onKeyDown={onKey}
+        tabIndex={-1}
+      >
+        {stage === "conceito" && (
+          <>
+            <article className="panel">
+              <div className="label">
+                <BookOpen /> CONCEITO
+              </div>
+              <p>{l.info}</p>
+              {l.example && <Example l={l} go={go} />}
+              {[0, 3, 5].includes(l.id) && (
+                <button
+                  className="link"
+                  onClick={() =>
+                    go(
+                      "laboratorio/" + (l.id === 3 ? 2 : l.id === 5 ? 1 : 0),
+                    )
                   }
-                  mark(true);
-                  result(l.id, !choice);
-                  show(!choice);
-                }}
+                >
+                  <FlaskConical /> Visualizar no laboratório
+                </button>
+              )}
+              <button
+                className="link more-toggle"
+                aria-expanded={more}
+                onClick={() => toggleMore(!more)}
+              >
+                {more ? "Entendi, fechar" : "Quer entender mais?"}{" "}
+                <ChevronDown className={more ? "flip" : ""} />
+              </button>
+              {more && (
+                <div className="more-body" ref={moreRef}>
+                  <p>{l.why}</p>
+                  {l.example && l.cases && l.cases.length > 0 ? (
+                    <Cases l={l} />
+                  ) : (
+                    <p className="muted">
+                      {l.options[0]}. {l.why}
+                    </p>
+                  )}
+                </div>
+              )}
+            </article>
+            <div className="actions">
+              <button className="primary" onClick={() => advance("tentativa")}>
+                Tentar responder <ArrowRight />
+              </button>
+            </div>
+          </>
+        )}
+        {stage === "tentativa" && (
+          <article className="panel">
+            <h3>{l.question}</h3>
+            <div
+              className="list options"
+              ref={optionsRef}
+              role="radiogroup"
+              aria-label="Opções de resposta"
+            >
+              {order.map((i) => (
+                <button
+                  disabled={feedback === true}
+                  className={"option " + (choice === i ? "selected" : "")}
+                  key={i}
+                  role="radio"
+                  aria-checked={choice === i}
+                  onClick={() => {
+                    pick(i);
+                    show(null);
+                  }}
+                >
+                  {l.options[i]}
+                </button>
+              ))}
+            </div>
+            {hint > 0 && (
+              <div className="hint-note">
+                <Lightbulb />
+                <div className="grow">
+                  <small>
+                    {LESSON_HINT_STEPS[hint - 1][1]} {hint}/3
+                  </small>
+                  {hint === 2 && l.example ? (
+                    <pre className="hint-code">{hintTexts[1]}</pre>
+                  ) : (
+                    <p>{hintTexts[hint - 1]}</p>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="actions">
+              <button
+                className="primary"
+                disabled={choice === null}
+                onClick={verify}
               >
                 Verificar resposta
               </button>
               <button
                 className="link"
-                disabled={hint >= (l.example && !attempted ? 3 : 5)}
+                disabled={hint >= 3}
                 onClick={() => help(hint + 1)}
               >
                 <Lightbulb />
-                Modo Sócrates • {hint}/{l.example && !attempted ? 3 : 5}
+                {hintBtn[0]}
               </button>
-            </>
-          )}
-        </div>
-      </article>
-      {l.example && attempted && <Cases l={l} />}
+              <button className="link" onClick={goBack}>
+                <ArrowLeft /> Voltar ao conceito
+              </button>
+            </div>
+          </article>
+        )}
+        {stage === "revisao" && (
+          <article
+            className={
+              "panel lesson-review" + (feedback ? " is-ok" : " is-err")
+            }
+            ref={feedbackRef}
+            role="status"
+            aria-live="polite"
+          >
+            <p className="review-question">{l.question}</p>
+            <div className="review-head">
+              <Pixel
+                key={feedback + "-" + attempt}
+                id={6}
+                color="#b096ff"
+                size={42}
+                estado={feedback ? "celebrar" : "erro"}
+                aoRepetir={false}
+                humor={feedback ? "feliz" : "triste"}
+              />
+              <div className="grow">
+                <h3 className={feedback ? "success" : "error"}>
+                  {feedback ? "Deu certo." : "Quase."}
+                </h3>
+                {feedback && !done && (
+                  <small className="xp-note">+100 XP · revisão agendada</small>
+                )}
+                <p>
+                  {feedback
+                    ? "Próximo: " +
+                      (next ? next.title : "Ver projetos") +
+                      " →"
+                    : "O resultado esperado era " +
+                      correct +
+                      ". " +
+                      l.hint}
+                </p>
+              </div>
+            </div>
+            {!feedback && l.example && errLine >= 0 && (
+              <div className="code-hint">
+                <small>Confira a linha {errLine + 1}:</small>
+                <pre>
+                  {l.example.code.split("\n").map((ln, i) => (
+                    <span
+                      key={i}
+                      className={i === errLine ? "hl" : ""}
+                    >
+                      {ln}
+                    </span>
+                  ))}
+                </pre>
+              </div>
+            )}
+            <div className="actions">
+              {feedback ? (
+                <>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      next ? start(next.id) : go("projetos")
+                    }
+                  >
+                    {next ? "Próxima missão" : "Ver projetos"} <ArrowRight />
+                  </button>
+                  <button className="link" onClick={() => go("inicio")}>
+                    Voltar ao início
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="primary" onClick={() => goBack()}>
+                    Tentar de novo <RotateCcw />
+                  </button>
+                  <button className="link" onClick={() => go("inicio")}>
+                    Voltar ao início
+                  </button>
+                </>
+              )}
+            </div>
+          </article>
+        )}
+      </div>
       {last && <Challenge m={modules[l.t]} go={go} />}
       {l.example && (
         <div className="actions tabs">
