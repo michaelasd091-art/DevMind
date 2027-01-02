@@ -35,7 +35,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 16 | Orientador | 6 | pendente | — | — |
 | 17 | Projetos | 6 | pendente | — | — |
 | 18 | Perfil | 6 | pendente | — | — |
-| 19 | Backend | 1 | em andamento | — | — |
+| 19 | Backend | 1 | feito | supabase/migrations/202701020001_backend_hardening.sql, supabase/tests/database.mjs, docs/quality-report.md | Migração aditiva: validação de faixa/estrutura no study_sync e constraint reviews_lesson_uid_check (NOT VALID + VALIDATE). test:db OK em PGlite. Sem segredos. Hardening validado em PGlite; Auth/PostgREST reais não repetidos. |
 | 20 | Android | 1 | feito | android/*, index.html, style.css (bloco próprio), docs/quality-report.md | Edge-to-edge/insets API 30-34, teclado IME com bottomMargin, botão voltar (devmind-back), save/restore WebView, viewport-fit, manifest ampliado. ECJ 0 erros; não compilou APK (binários x86_64 em aarch64); sem aparelho físico. |
 | 21 | Site | 8 | pendente | — | — |
 | 22 | Hero | 8 | pendente | — | — |
