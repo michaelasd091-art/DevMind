@@ -2,13 +2,70 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="/bot.png" />
     <title>DevMind • Seu espaço de estudos</title>
     <meta name="theme-color" content="#101015" />
+    <meta name="mobile-web-app-capable" content="yes" />
   </head>
   <body style="margin: 0; background: #101015">
     <div id="root"></div>
+    <script>
+      // AGENTE 20 — ponte Android: teclado virtual (--kb), botão voltar e foco em campos do editor.
+      (function () {
+        var root = document.documentElement, vv = window.visualViewport;
+        function isAndroid() { return /Android/i.test(navigator.userAgent); }
+        if (!isAndroid()) return; // navegador desktop não é afetado
+        root.classList.add('android-native');
+        var raf = 0;
+        function update() {
+          raf = 0;
+          var kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+          if (kb < 80) kb = 0; // ruído de barra de endereço não conta como teclado
+          root.style.setProperty('--kb', kb + 'px');
+          root.classList.toggle('kb-open', kb > 0);
+        }
+        function soon() { if (!raf) raf = requestAnimationFrame(update); }
+        if (vv) { vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon); }
+        window.addEventListener('resize', soon);
+        window.addEventListener('orientationchange', function () { setTimeout(soon, 250); });
+        // Garante que o campo focado fique visível acima do teclado (CodeMirror e textarea)
+        document.addEventListener('focusin', function (e) {
+          var t = e.target;
+          if (!t || !t.closest) return;
+          if (window.__devmindEditorPrecise) return; // o editor posiciona o próprio cursor
+          if (t.closest('.cm-editor, textarea, input, select')) {
+            setTimeout(function () {
+              update();
+              var r = t.getBoundingClientRect();
+              var lim = window.innerHeight - parseFloat(root.style.getPropertyValue('--kb') || 0) - 24;
+              if (r.bottom > lim) window.scrollBy(0, r.bottom - lim);
+            }, 300);
+          }
+        });
+        // Botão voltar do Android: fecha menu aberto / sai do modo imersivo antes de navegar ou sair.
+        window.addEventListener('devmind-back', function (ev) {
+          var nav = document.querySelector('nav.open');
+          if (nav) { ev.preventDefault(); var h = nav.parentElement && nav.parentElement.querySelector('.hamb'); if (h) h.click(); else nav.classList.remove('open'); return; }
+          var zen = document.querySelector('.zen');
+          if (zen) {
+            ev.preventDefault();
+            var btns = zen.querySelectorAll('button');
+            for (var i = 0; i < btns.length; i++) {
+              if (/Sair do foco/.test(btns[i].textContent || '')) { btns[i].click(); return; }
+            }
+            return;
+          }
+          var t = document.activeElement;
+          if (t && t.closest && t.closest('textarea, input, .cm-editor')) {
+            // primeiro "voltar" apenas tira o foco do editor (fecha o teclado)
+            ev.preventDefault(); if (t.blur) t.blur(); if (t.closest('.cm-editor')) { var c = t.closest('.cm-content'); if (c && c.blur) c.blur(); }
+          }
+        }, true);
+      })();
+    </script>
     <script type="module" src="/src.jsx"></script>
   </body>
 </html>

@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.webkit.*;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import java.io.InputStream;
 import java.io.IOException;
 import java.util.Collections;
@@ -17,6 +18,8 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private static final String HOST = "appassets.androidplatform.net";
+    private FrameLayout frame;
+    private boolean imeVisible;
 
     private static String mime(String path) {
         if (path.endsWith(".js")) return "application/javascript";
@@ -31,18 +34,20 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        // Barra de status/edge-to-edge: no Android 15+ (API 35) a janela desenha atrás das barras do
+        // sistema por padrão; garantimos isso aqui e o listener de insets abaixo (API 30+) aplica a área
+        // segura (barras + notch + teclado) ao container, cobrindo Android 11 a 15.
+        if (Build.VERSION.SDK_INT >= 35) getWindow().setDecorFitsSystemWindows(false);
+
         web = new WebView(this);
         web.setBackgroundColor(0xff101015);
-        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-        frame.addView(web);
+        // Encosta a área clicável do WebView no conteúdo visível (não deixa a barra de padding interceptar toques).
+        frame = new FrameLayout(this);
+        frame.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
-        if (Build.VERSION.SDK_INT >= 35) {
-            frame.setOnApplyWindowInsetsListener((v,insets) -> {
-                android.graphics.Insets edges = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
-                return WindowInsets.CONSUMED;
-            });
+        if (Build.VERSION.SDK_INT >= 30) {
+            frame.setOnApplyWindowInsetsListener((v, insets) -> onInsets(insets));
         }
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -51,8 +56,23 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(CLOUD.isEmpty());
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Recursos são servidos do próprio APK (sem cache): cache do WebView desligado economiza memória/disco
+        // e evita serviar tela velha depois de atualizar o app.
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setTextZoom(100);
+        settings.setSupportMultipleWindows(false);
+        web.setVerticalScrollBarEnabled(true);
+        if (Build.VERSION.SDK_INT >= 26) settings.setSafeBrowsingEnabled(true);
+        // Offline/memória: em economia de dados ou conexão lenta o app continua utilizável (recursos são locais).
         android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                injectViewport();
+                imeVisible = false;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri uri = req.getUrl();
                 return !HOST.equals(uri.getHost()) || !"https".equals(uri.getScheme())
@@ -109,6 +129,58 @@ public final class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
+    private int padBottom;
+
+    /**
+     * Layout do WebView conforme a API:
+     *  - Android 11+ (30): recebe insets de barras + teclado; a margem inferior = teclado - barras,
+     *    então o WebView encolhe até a borda do teclado e o campo em edição continua visível.
+     *  - Android 10 e anteriores: a janela volta a "fit" nas barras e o SO redimensiona com adjustResize;
+     *    nada a fazer aqui.
+     */
+    private void applyInsets(android.graphics.Insets bars, int imeBottom) {
+        frame.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        int extra = Math.max(0, imeBottom - bars.bottom);
+        if (extra != padBottom) {
+            padBottom = extra;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) web.getLayoutParams();
+            lp.bottomMargin = extra;
+            web.setLayoutParams(lp);
+        }
+    }
+
+    /** Callback de insets (frame sempre recebe insets do sistema apenas na API 30+). */
+    private WindowInsets onInsets(WindowInsets insets) {
+        android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                | WindowInsets.Type.displayCutout());
+        android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+        applyInsets(bars, ime.bottom);
+        return WindowInsets.CONSUMED;
+    }
+
+    /** WebView antigo do Android 9 pode ignorar viewport-fit=cover; injeta uma vez ao carregar. */
+    private void injectViewport() {
+        web.evaluateJavascript("(function(){var m=document.querySelector('meta[name=viewport]');" +
+            "if(m&&m.content.indexOf('viewport-fit=cover')<0)m.content+=',viewport-fit=cover" +
+            "';document.documentElement.classList.add('android-native');})()", null);
+    }
+
+    private void handleBack() {
+        if (imeVisible) { web.clearFocus(); hideKeyboard(); return; }
+        // Avisa a página (menu aberto, modo imersivo, modal) antes de navegar/sair.
+        web.evaluateJavascript("(function(){var e=new CustomEvent('devmind-back',{cancelable:true});" +
+            "window.dispatchEvent(e);return e.defaultPrevented?'handled':'';})()", r -> {
+            if (r != null && r.contains("handled")) return;
+            if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+        });
+    }
+
+    private void hideKeyboard() {
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(web.getWindowToken(), 0);
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == 18 && pendingBackup != null) {
@@ -130,19 +202,33 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else moveTaskToBack(true);
+        handleBack();
     }
     @Override protected void onPause() {
         web.onPause();
+        web.pauseTimers(); // evita timers/animações em segundo plano (bateria e memoria)
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        web.resumeTimers();
         web.onResume();
     }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+    }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (web != null) web.saveState(out);
+    }
+    @Override protected void onRestoreInstanceState(Bundle state) {
+        super.onRestoreInstanceState(state);
+        if (web != null) web.restoreState(state);
+    }
+
     @Override protected void onDestroy() {
-        if (picker != null) picker.onReceiveValue(null);
+        if (picker != null) { picker.onReceiveValue(null); picker = null; }
+        if (web != null) { web.stopLoading(); web.setWebChromeClient(null); }
         web.destroy();
         super.onDestroy();
     }
