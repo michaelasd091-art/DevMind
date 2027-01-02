@@ -26,7 +26,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 07 | Dashboard | 4 | em andamento (worktree 07-dashboard) | — | — |
 | 08 | Navegação | 4 | em andamento (worktree 08-navegacao) | — | — |
 | 09 | Trilhas | 4 | feito | Paths.jsx (novo, 357 linhas), Catalog.jsx, style.css (bloco .path-*) | Mapa vertical de nós conectados (done/current/next/upcoming) com dados reais; busca título/UID limitada a 40; filtros Python/JS/Fundamentos com contadores; MAX_OPEN=6; vista Lista/Mapa (default lista); reduced-motion. test:catalog OK; Catalog.jsx+Paths.jsx compilam via rolldown. |
-| 10 | Lições | 4 | em andamento (worktree 10-licoes) | — | — |
+| 10 | Lições | 4 | feito | src.jsx (componente Lesson reescrito ~402 linhas), style.css (~156 linhas: lesson-progress, lesson-step, more-toggle, more-body, hint-code, code-hint, .hl) | 3 etapas (conceito → tentativa → revisão) com animateIn direcional; "Quer entender mais?" (why + Cases); feedback "Deu certo." + Pixel celebrar/erro + pulse ~280ms; erro com cor --error, texto com resultado esperado e destaque da linha (só cor/opacidade, sem shake); "Verificar resposta" primário; pistas em 3 níveis; teclado (Enter, setas), aria-live, role=radiogroup; StudyStore intacto. rolldown parse OK; test:catalog OK; build só falha por @supabase ausente (pré-existente); Chromium SIGTRAP (ambiente). |
 | 11 | IDE | 5 | pendente | — | — |
 | 12 | Terminal | 5 | pendente | — | — |
 | 13 | Laboratório | 5 | pendente | — | — |
