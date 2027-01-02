@@ -1,6 +1,6 @@
 # Estado da sessão — DevMind Next Generation (2.0)
 
-Atualizado: 2027-01-02 01:45 UTC
+Atualizado: 2027-01-02 03:10 UTC
 
 ## Onde estamos
 
@@ -9,8 +9,9 @@ Atualizado: 2027-01-02 01:45 UTC
 | Branch de trabalho | `feat/devmind-2.0` (a partir de `ab0eb25`, `main` = 1.2.0) |
 | Código da 2.0 | Ainda não iniciado — nenhum arquivo alterado |
 | Versão estável | `main` intocada (1.2.0); `downloads` intocado |
-| Testes Python (`python3 -m unittest test_python`) | ✅ 5/5 em 16 ms |
+| Testes Python (`python3 -m unittest test_python test_backend`) | ✅ 33/33 (5 + 28) |
 | Testes de navegador (`npm test`, `npm run test:ide`, `mobile.mjs`) | ⛔ BLOQUEADOS pelo ambiente (ver abaixo) |
+| Testes JS (`node test_js.mjs`, QuickJS em Node) | ✅ 3 projetos + erro/console/interrupção |
 | Servidor local | ✅ `npx vite --port 3000 --host 127.0.0.1` responde 200 |
 
 ## Bloqueio atual: Chromium sem renderização
@@ -34,6 +35,17 @@ O que se sabe:
 - Áreas disponíveis: ~2,2 GB de RAM livre, /dev/shm com 98 GB livres, `/dev/shm` aceita escrita.
 - `/etc/chromium.d` contém flags padrão do Debian (nada suspeito).
 - Máquina é Termux/proot (aarch64) com 4 sessões `claude` concorrentes; `/proc/sys/vm/overcommit_memory` ilegível.
+
+## Progresso (2027-01-02)
+
+- Implementados `test_backend.py` (33 testes: executor Python e orientador) e `test_js.mjs`
+  (motor JavaScript em Node com QuickJS, replica o `runner.js` e o mapeamento do `services.js`).
+- Validados com soluções de referência os 3 projetos em Python e em JavaScript (incluindo a
+  regra especial do índice 2 em `services.js`: busca binária recebe `input` direto).
+- Commits locais em `feat/devmind-2.0`: `fbd933c`, `e4b4e0b`, `d4c7896` (sem push).
+- Aprendizado técnico: `shouldInterrupt` do QuickJS só é aplicado quando passado ao
+  `evalCode` do módulo (`Q.evalCode(body, options)`), não ao `ctx.evalCode` do contexto.
+  O `runner.js` já usa a forma correta.
 
 ## Como retomar
 
