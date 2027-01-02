@@ -1,0 +1,58 @@
+# Smoke pós-publicação do site: roda logo depois que o workflow "Pages"
+# termina, contra a URL publicada. É opcional e não bloqueia o deploy.
+# Roda só o spec tests/e2e/live.spec.ts (@live), no Chromium.
+name: Site Smoke (live)
+
+on:
+  workflow_run:
+    workflows: ["Pages"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-smoke-live
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    # Só executa se o Pages concluiu com sucesso (ou em disparo manual).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    env:
+      # Habilita o projeto "live" do playwright.config.ts (sem webServer local).
+      PLAYWRIGHT_LIVE: "1"
+      LIVE_BASE_URL: https://michaelasd091-art.github.io/DevMind/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke contra a URL publicada (@live)
+        run: npx playwright test --project=live
+
+      - name: Publicar relatório HTML (artefato)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-live
+          path: site/playwright-report
+          retention-days: 14
+          if-no-files-found: ignore

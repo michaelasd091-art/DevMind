@@ -10,3 +10,9 @@ public/python/
 conversations*.json
 conversas*.json
 __pycache__/
+
+# Playwright (site)
+site/playwright-report/
+site/blob-report/
+site/test-results/
+site/tests/e2e/screenshots/
