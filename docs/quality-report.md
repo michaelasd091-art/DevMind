@@ -101,3 +101,64 @@ Não houve alteração destrutiva: nenhuma coluna removida/renomeada, nenhum dad
 - As dependências `@electric-sql/pglite` e `idb` estavam **ausentes** de `node_modules` neste ambiente (embora em `package.json`/lockfile); para rodar `npm run test:db` foram instaladas em diretório temporário e apontadas por link simbólico em `node_modules` (ignorado pelo Git). `@supabase/supabase-js` continua ausente, o que impede `npm run build`/testes que o importam neste ambiente. Um `npm ci` em máquina com rede restaura o esperado.
 - Os testes `auth.mjs`/`devices.mjs`/`lifecycle.mjs` contra os serviços reais (Auth/PostgREST/Mailpit) não foram repetidos aqui; a lógica do handler de exclusão e do RPC não foi alterada nesta rodada.
 <!-- AGENTE 19: fim -->
+
+<!-- AGENTE 29: inicio -->
+## Compatibilidade de browsers
+
+Agente 29 — Compatibilidade de browsers. Branch `feat/devmind-1.4-motion`. Nada foi alterado em código; só diagnóstico e documentação. Não foram repetidos os testes já falhados (Chromium SIGTRAP, playwright-core com Firefox do sistema, Playwright WebKit).
+
+### Ambiente
+
+- aarch64, Debian 13 (trixie), Node v20.19.2, npm 9.2.0.
+- `/usr/bin/chromium` (SIGTRAP, code 133 ao abrir a primeira página — diagnóstico anterior), `/usr/bin/firefox` = Firefox ESR 153.9.0esr, `/usr/local/bin/geckodriver` 0.37.1, `/tmp/selenv` com Selenium 4.55.0 (WebDriver BiDi).
+- `~/.cache/ms-playwright`: só `chromium_headless_shell-1260` e `ffmpeg-1013`. Sem Firefox/WebKit do Playwright (revisões exigidas pelo playwright-core 1.66.1: firefox-1589, webkit-2413).
+- Outros navegadores/motores procurados e **ausentes**: epiphany/epiphany-browser, WebKitWebDriver, MiniBrowser, webkit2gtk, lynx, w3m, links/logs/elinks, midori, netsurf, surf, qutebrowser, google-chrome*.
+- `gnome-www-browser` e `x-www-browser` são links para `/usr/bin/firefox-esr` (não é outro navegador).
+- `tools/browser-smoke.py` **não existe nesta branch** (existe só em `origin/main`/`feature/devmind-website`, commit `e6df8fe`). Não foi criado aqui.
+- `docs/quality-report.md` não existia quando este agente começou; foi criado/ocupado por outros agentes em paralelo. Esta seção foi acrescentada no fim.
+
+### O que funcionou localmente (testes executados de fato)
+
+Novo caminho testado: **Firefox ESR 153.9.0esr em headless via geckodriver 0.37.1 + Selenium 4.55** (`/tmp/selenv/bin/python`, scripts em `/tmp/agent29/`). Ao contrário do Playwright/Firefox, esse caminho inicia e conecta.
+
+- Abertura de `about:blank`: OK (9,4 s para subir), `browserVersion` 153.9.0, `CSS.supports` para `:has()`, `color-mix()`, `dvh`, `backdrop-filter` e `text-wrap: balance` todos `true`.
+- Site oficial (`site/`, build `npm ci` + `npm run build`, vite 8.4.6): **renderiza completo** no Firefox quando servido no caminho `/DevMind/` como o GitHub Pages faz (`python3 -m http.server` sobre uma cópia do `dist/`): `#root` com 5 filhos, 12.514 px de altura, 9.517 caracteres de texto, 12 seções, 11 `<details>` do FAQ, 17 âncoras de menu, nenhuma imagem quebrada, nenhum recurso com HTTP ≥ 400. Captura: `/tmp/agent29/site_pages.png`. O mesmo site em `vite preview` **não renderiza** (ver achado abaixo).
+- CSS moderno encontrado no site `site/src/styles.css`: `color-mix(in srgb, ...)` (3 usos no CSS compilado), `text-wrap: balance`, `backdrop-filter` (7 usos). Todos suportados pelo Firefox ESR testado.
+
+### O que ficou bloqueado (com evidência)
+
+| Verificação | Resultado |
+|---|---|
+| Aplicativo DevMind (`dist/`) em Firefox | **Bloqueado no estado atual do ambiente** — o bundle servido (`dist/index.html` → `/assets/index-C15trWtr.js`) contém um import nu `import{createClient as s}from"@supabase/supabase-js";`. O Firefox lança `TypeError: The specifier "@supabase/supabase-js" was a bare specifier, but was not remapped to anything` (linha 1 do bundle) e o `#root` fica vazio. O mesmo vale para qualquer navegador. A causa é o `@supabase/supabase-js` ausente de `node_modules` no momento do build (o `node_modules/@supabase` apareceu e sumiu durante a sessão, com outros agentes mexendo em installs); um build limpo em `/tmp/agent29/appdist2` também deixou o import nu nesses instantes. Não é regressão de compatibilidade do Firefox |
+| App com `vite preview` | Ver achado de `base` do preview abaixo (afeta site e app igualmente) |
+| E2E do site (`site/tests/e2e/`, 5 projetos) | **Não executado** nesta branch: os arquivos existem só em `origin/main`/`feature/devmind-website` (`e6df8fe`), não em `feat/devmind-1.4-motion`. E o `@playwright/test` e os browsers do Playwright (firefox-1589, webkit-2413) não estão instalados; o Chromium morre com SIGTRAP |
+| WebKit/Safari, mobile-chrome, mobile-safari | **Não executado** — sem WebKit instalado e Chromium quebrado neste ARM64 |
+| `tools/browser-smoke.py` (Firefox + Selenium) | **Não executado** — arquivo ausente nesta branch. O mesmo mecanismo (geckodriver + Selenium + Firefox ESR) foi comprovado à mão, ver acima |
+
+### Achado: `vite preview` serve fora do `base`
+
+O `site/vite.config.js` usa `base: command === "serve" ? "/" : "/DevMind/"`. O `vite preview` resolve a config com `command: "serve"`, então em vite 8.4.6 o preview monta `base "/"`, enquanto o HTML compilado aponta para `/DevMind/assets/...`. Resultado executado: `http://127.0.0.1:4173/DevMind/` devolve o `index.html` cu (fallback SPA), o JS/CSS em `/DevMind/assets/...` devolve **também o HTML do SPA** (`text/html`, 9.621 B) em vez do bundle → o React nunca monta e a página fica preta (captura `/tmp/agent29/site.png`; nenhum recurso com status ≥ 400 — o JS pedido em `/DevMind/assets/index-*.js` volta com `200` e `content-type: text/html`, tamanho 9.621 B, que é o próprio `index.html` do fallback SPA, não o bundle). Confirmado com `vite.resolveConfig({isPreview:true})`: `base="/"`, `rawBase="/"`. Os assets reais só respondem em `http://127.0.0.1:4173/assets/...`.
+
+O `site/playwright.config.ts` de `origin/main` define o webServer como `npm run preview ... --port 4173` e `baseURL = http://127.0.0.1:4173/DevMind/` (comentário: "Como o base do build é /DevMind/, o preview serve a página em http://127.0.0.1:4173/DevMind/"). Pela evidência, no CI isso também cairia no mesmo erro a menos que o `base` do preview seja corrigido (por exemplo, condicionar `base` a `isPreview` em vez de `command`, ou servir com um servidor estático sob `/DevMind/` como o Pages). **Ao vivo neste ambiente, o jeito que renderizou foi servir o `dist/` sob `/DevMind/` com um servidor estático, que é como o GitHub Pages serve.** Não alterei `site/vite.config.js` (fora do escopo deste agente).
+
+### Caminho de CI (GitHub Actions, ubuntu-latest / x86_64)
+
+Os workflows que existem nesta branch só fazem: `Pages` (`site/**` → `npm ci` + `npm run build` → deploy) e `Release` (tag `v*` → `npm ci` + `python3 android/build.py` + APK). Nenhum dos dois roda testes de navegador.
+
+Em `origin/main`/`feature/devmind-website` (commit `e6df8fe`) existe o caminho pronto para os testes que não rodam neste ARM64:
+
+- `.github/workflows/site-tests.yml` — `runs-on: ubuntu-latest`, Node 24, `npm ci`, `npx playwright install --with-deps chromium firefox webkit`, `npm run build`, `npx playwright test`. Roda em PR/push que mexam em `site/**`.
+- `site/playwright.config.ts` — 5 projetos contra `vite preview`: `chromium` (Desktop Chrome), `firefox` (Desktop Firefox), `webkit` (Desktop Safari), `mobile-chrome` (Pixel 7) e `mobile-safari` (iPhone 14), mais o projeto `live` (smoke contra o Pages). `retries: 1` em CI.
+- `.github/workflows/pages.yml` (versão de `origin/main`) — job `test` como portão antes de `build`/`deploy`, usando os mesmos 3 navegadores.
+- `.github/workflows/site-smoke-live.yml` — smoke pós-publicação contra `https://michaelasd091-art.github.io/DevMind/`, só Chromium (`@live`).
+- `tools/browser-smoke.py` — alternativa headless com Firefox + Selenium/geckodriver para rodar aqui; é basicamente o mesmo mecanismo que funcionou neste diagnóstico.
+
+Recomendação para a próxima rodada / merge: trazer esses arquivos de `origin/main` para a `feat/devmind-1.4-motion` (eles não estão nesta branch) e, antes de confiar no portão, corrigir o `base` do `vite preview` (achado acima) — senão o `npx playwright test` cai no HTML de fallback no lugar do JS em qualquer navegador.
+
+### Limitações
+
+- Nenhum navegador da matriz além do Firefox ESR foi executado neste ARM64 (Chromium com SIGTRAP; sem WebKit; Firefox/WebKit do Playwright não instalados). Não há resultado de WebKit/Safari nem de Chrome/Chromium neste ambiente.
+- O app (IDE/lições) não pôde ser aberto em nenhum navegador nesta rodada por causa do `@supabase/supabase-js` ausente no `node_modules` durante o build — bundle atual com import nu. O site (buildado e servido como Pages) renderizou integralmente no Firefox ESR.
+- O E2E do site e os workflows de CI não foram executados (dependem do GitHub Actions; não houve push/commit, conforme instrução).
+- `site/node_modules` foi instalado só para este teste (diretório ignorado pelo Git); `site/dist` foi gerado e não é versionado (`.gitignore`); scripts e capturas ficaram em `/tmp/agent29/`.
+<!-- AGENTE 29: fim -->
