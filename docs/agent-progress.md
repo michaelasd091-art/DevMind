@@ -21,11 +21,11 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 02 | Pesquisa UI/UX | 1 | feito | docs/design-system.md | 15 referências com link e ideia aplicável; padrões transversais e limites de originalidade. Análise por conhecimento, não acesso ao vivo. |
 | 03 | Design System | 2 | feito | style.css, ide.css, site/src/styles.css, docs/design-system.md | Tokens 03 aplicados: tema escuro/claro por data-theme, aliases legados preservados, tipografia/espaço/raio/movimento/sombra, reduced-motion. test:catalog OK. Text-faint e teal claro limítrofes AA (anotado). |
 | 04 | Eng. de Animações | 3 | feito | motion.js, motion.css, style.css (import topo), site/src/styles.css (import topo), docs/animation-system.md | Decisão medida: CSS + WAAPI nativa (zero deps; Motion for React ≈3,2 MB descartado). Helpers animateIn/Out, stagger, countUp, pulse, playWhenVisible; SSR-safe; reduced-motion em 3 camadas. test:catalog OK; site build OK; app build falha por @supabase/supabase-js ausente (pré-existente). |
-| 05 | Microinterações | 4 | em andamento (worktree 05-micro) | — | — |
+| 05 | Microinterações | 3 | feito | style.css (bloco 05), ide.css (bloco), site/src/styles.css (bloco), micro.js (novo), Account.jsx, Catalog.jsx, Coach.jsx, src.jsx | :active/:focus-visible por token, hover só ponteiro fino, toast (.toast + aria-live), Copiar código/resposta, estados de execução (aria-busy/spin), "Perfil salvo" toast. Nenhum keyframe novo. test:catalog OK; site build OK; app build só falha por @supabase ausente (pré-existente). |
 | 06 | Mascote | 3 | feito | Pixel.jsx, style.css (bloco), docs/animation-system.md | 10 estados via prop `estado` (idle, piscar, flutuar, observar, pensar, celebrar, erro, apontar, cumprimentar, fim); retrocompatível; CSS puro; reduced-motion; telas ainda não ligadas aos estados. test:catalog OK. |
 | 07 | Dashboard | 4 | em andamento (worktree 07-dashboard) | — | — |
 | 08 | Navegação | 4 | em andamento (worktree 08-navegacao) | — | — |
-| 09 | Trilhas | 4 | em andamento (worktree 09-trilhas) | — | — |
+| 09 | Trilhas | 4 | feito | Paths.jsx (novo, 357 linhas), Catalog.jsx, style.css (bloco .path-*) | Mapa vertical de nós conectados (done/current/next/upcoming) com dados reais; busca título/UID limitada a 40; filtros Python/JS/Fundamentos com contadores; MAX_OPEN=6; vista Lista/Mapa (default lista); reduced-motion. test:catalog OK; Catalog.jsx+Paths.jsx compilam via rolldown. |
 | 10 | Lições | 4 | em andamento (worktree 10-licoes) | — | — |
 | 11 | IDE | 5 | pendente | — | — |
 | 12 | Terminal | 5 | pendente | — | — |
