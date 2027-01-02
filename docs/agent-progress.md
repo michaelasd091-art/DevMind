@@ -1,0 +1,49 @@
+# Progresso dos agentes — DevMind 1.4.0
+
+Regra: só entra linha de agente executado. 「pendente」 = ainda não disparado.
+
+## Ontem/base (diagnóstico do coordenador)
+
+- Ambiente: aarch64, Debian 13 (trixie), Node v20.19.2, npm 9.2.0.
+- Chromium `/usr/bin/chromium` morre com SIGTRAP (code 133) ao criar a primeira página.
+  Reproduzido em `test:curriculum` e `test:workers`. Firefox ESR 153.9.0esr existe,
+  mas não conecta ao protocolo juggler do Playwright (exitCode 0 na partida).
+  WebKit do Playwright não está instalado.
+- `npm run test:catalog` → OK (40 módulos, 400 lições, 800 perguntas).
+- `npm run test_python` → OK.
+- `node test_js.mjs` → OK (QuickJS em Node) — arquivo da etapa anterior.
+
+## Agentes
+
+| # | Agente | Onda | Estado | Arquivos | Resumo |
+|---|---|---|---|---|---|
+| 01 | Diretor Criativo | 2 | pendente | — | — |
+| 02 | Pesquisa UI/UX | 1 | pendente | — | — |
+| 03 | Design System | 2 | pendente | — | — |
+| 04 | Eng. de Animações | 3 | pendente | — | — |
+| 05 | Microinterações | 3 | pendente | — | — |
+| 06 | Mascote | 3 | pendente | — | — |
+| 07 | Dashboard | 4 | pendente | — | — |
+| 08 | Navegação | 4 | pendente | — | — |
+| 09 | Trilhas | 4 | pendente | — | — |
+| 10 | Lições | 4 | pendente | — | — |
+| 11 | IDE | 5 | pendente | — | — |
+| 12 | Terminal | 5 | pendente | — | — |
+| 13 | Laboratório | 5 | pendente | — | — |
+| 14 | Gamificação | 5 | pendente | — | — |
+| 15 | Estatísticas | 5 | pendente | — | — |
+| 16 | Orientador | 6 | pendente | — | — |
+| 17 | Projetos | 6 | pendente | — | — |
+| 18 | Perfil | 6 | pendente | — | — |
+| 19 | Backend | 7 | pendente | — | — |
+| 20 | Android | 7 | pendente | — | — |
+| 21 | Site | 8 | pendente | — | — |
+| 22 | Hero | 8 | pendente | — | — |
+| 23 | Scroll | 8 | pendente | — | — |
+| 24 | Playground | 8 | pendente | — | — |
+| 25 | Identidade gráfica | 1 | pendente | — | — |
+| 26 | Performance | 9 | pendente | — | — |
+| 27 | Acessibilidade | 9 | pendente | — | — |
+| 28 | QA | 10 | pendente | — | — |
+| 29 | Browsers | 9 | pendente | — | — |
+| 30 | Release | 9 | pendente | — | — |
