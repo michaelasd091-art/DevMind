@@ -41,7 +41,7 @@ Regra: só entra linha de agente executado. 「pendente」 = ainda não disparad
 | 22 | Hero | 8 | pendente | — | — |
 | 23 | Scroll | 8 | pendente | — | — |
 | 24 | Playground | 8 | pendente | — | — |
-| 25 | Identidade gráfica | 2 | em andamento | — | — |
+| 25 | Identidade gráfica | 2 | feito | site/src/sprites.jsx, site/public/img/*, public/*, docs/identidade-grafica.md | 15 componentes SVG novos (nó-faísca: estados vazios, badges, padrões, ilustrações Python/JS, mockup) + 7 SVGs avulsos (~2,3 KB); build OK. |
 | 26 | Performance | 9 | pendente | — | — |
 | 27 | Acessibilidade | 9 | pendente | — | — |
 | 28 | QA | 10 | pendente | — | — |
