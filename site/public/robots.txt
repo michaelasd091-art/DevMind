@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://michaelasd091-art.github.io/DevMind/sitemap.xml
