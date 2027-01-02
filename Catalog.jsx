@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 import { lessons, tracks, groups, modules } from "./data";
-import { ArrowRight, Search, BookOpen, CodeXml } from "lucide-react";
+import {
+  ArrowRight,
+  Search,
+  BookOpen,
+  CodeXml,
+  List,
+  Map as MapIcon,
+} from "lucide-react";
+import TrackMap from "./Paths.jsx";
 export const language = (lang) => (lang === "py" ? "Python" : "JavaScript");
 const norm = (s) =>
   s
@@ -8,9 +16,30 @@ const norm = (s) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .trim();
+
+/* Contagem de lições concluídas por grupo de filtro (dados reais do StudyStore). */
+const FILTERS = [
+  ["py", "Python"],
+  ["js", "JavaScript"],
+  ["base", "Fundamentos"],
+];
+function filterCount(s, key) {
+  let done = 0,
+    total = 0,
+    list = 0;
+  for (let i = 0; i < tracks.length; i++) {
+    if ((modules[i]?.lang || "base") !== key) continue;
+    list++;
+    total += groups[i].length;
+    done += groups[i].filter((l) => s.done?.includes(l.id)).length;
+  }
+  return { done, total, tracks: list };
+}
+
 export function Catalog({ order, mission, trackRow, lessonRow, start, s, go }) {
   const [filter, set] = useState(lessons[s.current]?.lang || "py");
   const [term, search] = useState("");
+  const [view, setView] = useState("lista"); // "lista" (acessível) | "mapa" (visual)
   const query = norm(term);
   const found = query
     ? lessons.filter((l) =>
@@ -55,32 +84,69 @@ export function Catalog({ order, mission, trackRow, lessonRow, start, s, go }) {
       </label>
       {query ? (
         <>
-          <p>{found.length} resultados em todas as trilhas</p>
+          <p>
+            {found.length} {found.length === 1 ? "resultado" : "resultados"} em
+            todas as trilhas
+          </p>
           <Pages key={query} list={found} row={lessonRow} />
         </>
       ) : (
         <>
-          <div className="actions tabs">
-            {[
-              ["py", "Python"],
-              ["js", "JavaScript"],
-              ["base", "Fundamentos"],
-            ].map(([key, label]) => (
+          <div className="catalog-toolbar">
+            <div
+              className="actions tabs"
+              role="group"
+              aria-label="Filtrar trilhas"
+            >
+              {FILTERS.map(([key, label]) => {
+                const c = filterCount(s, key);
+                return (
+                  <button
+                    key={key}
+                    aria-pressed={filter === key}
+                    className={"option " + (filter === key ? "selected" : "")}
+                    onClick={() => set(key)}
+                  >
+                    {label}
+                    <span className="option-count" aria-hidden="true">
+                      {c.done}/{c.total}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              className="view-switch"
+              role="group"
+              aria-label="Modo de visualização"
+            >
               <button
-                key={key}
-                aria-pressed={filter === key}
-                className={"option " + (filter === key ? "selected" : "")}
-                onClick={() => set(key)}
+                aria-pressed={view === "lista"}
+                className={view === "lista" ? "selected" : ""}
+                onClick={() => setView("lista")}
+                title="Vista em lista"
               >
-                {label}
+                <List size={15} aria-hidden="true" /> Lista
               </button>
-            ))}
+              <button
+                aria-pressed={view === "mapa"}
+                className={view === "mapa" ? "selected" : ""}
+                onClick={() => setView("mapa")}
+                title="Mapa visual da trilha"
+              >
+                <MapIcon size={15} aria-hidden="true" /> Mapa
+              </button>
+            </div>
           </div>
-          <div className="list two">
-            {order
-              .filter((i) => (modules[i]?.lang || "base") === filter)
-              .map(trackRow)}
-          </div>
+          {view === "mapa" ? (
+            <TrackMap s={s} go={go} start={start} filter={filter} query="" />
+          ) : (
+            <div className="list two">
+              {order
+                .filter((i) => (modules[i]?.lang || "base") === filter)
+                .map(trackRow)}
+            </div>
+          )}
         </>
       )}
     </section>
