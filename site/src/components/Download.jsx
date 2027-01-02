@@ -9,6 +9,7 @@ import {
   Check,
   Copy,
 } from "lucide-react";
+import GithubIcon from "./GithubIcon.jsx";
 import { SITE } from "../content.js";
 
 const REQS = [
