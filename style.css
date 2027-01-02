@@ -1,3 +1,4 @@
+@import "./motion.css"; /* AGENTE 04 — utilitários de animação (deve ser a 1ª regra do arquivo) */
 * {
   box-sizing: border-box;
 }
@@ -1406,5 +1407,16 @@ html.android-native.kb-open .zen .surface .cm-editor .cm-scroller {
   }
   .android-native .inner .two {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+
+/* ===== AGENTE 06 — Mascote DevMind (estados de animação) =====
+ * O componente Pixel.jsx injeta seu próprio <style data-pdm="agent06"> com keyframes e classes
+ * .pdm-* (inclui o desligamento em prefers-reduced-motion). Este bloco só dá contexto de hover
+ * ao personagem "aluno" (Pixel id=6) dentro de botões, usando os tokens do Agente 03. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover > .pdm-cara,
+  button:focus-visible > .pdm-cara {
+    transform: scale(1.08);
   }
 }

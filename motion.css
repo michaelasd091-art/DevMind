@@ -1,0 +1,366 @@
+/* ==========================================================================
+ * AGENTE 04 — Utilitários de animação (DevMind 1.4.0 "Motion Experience")
+ * --------------------------------------------------------------------------
+ * Complemento CSS do motion.js. Usa SOMENTE tokens do agente 03:
+ *   --motion-fast / --motion-med / --motion-slow / --motion-fade
+ *   --ease-out / --ease-in / --ease-in-out / --ease-pop
+ * Com `prefers-reduced-motion: reduce` os tokens viram 0.01ms e as curvas
+ * ficam lineares (bloco do agente 03) — estas classes também cortam a
+ * translação/escala e deixam o estado final visível. `data-motion="reduced"`
+ * no <html> faz o mesmo (preferência do perfil).
+ *
+ * Convenção: prefixo `m-` (motion). Nenhuma classe existente é alterada.
+ * Como usar no app: `import "./motion.css"` em src.jsx; no site:
+ * `import "../../motion.css"` em site/src/main.jsx (ou @import no styles.css).
+ * ========================================================================== */
+
+/* ---------- Distâncias (px) ---------- */
+:root {
+  --m-d-nudge: 6px;  /* troca de linha, aba ativa */
+  --m-d-small: 12px; /* cartão, item de lista */
+  --m-d-med: 20px;   /* painel, sheet parcial */
+  --m-d-large: 32px; /* tela inteira */
+}
+
+/* ---------- Entrada genérica (CSS puro) ---------- */
+
+/* .m-in: elemento entra subindo 12px + fade. Adicione em elementos já renderizados. */
+.m-in {
+  animation: m-fade-up var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+/* .m-in-out: entrada de painel/sheet parcial — sobe 20px */
+.m-in-out {
+  animation: m-fade-up-med var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+/* .m-in-page: entrada de tela inteira — sobe 32px ou lateral (avanço de lição) */
+.m-in-page {
+  animation: m-fade-up-large var(--motion-slow, 320ms) var(--ease-out, ease) both;
+}
+/* .m-in-page-right: avanço (próxima lição) — entra da direita para a esquerda */
+.m-in-page-right {
+  animation: m-fade-right-large var(--motion-slow, 320ms) var(--ease-out, ease) both;
+}
+
+/* Direções */
+.m-in-down {
+  animation: m-fade-down var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+.m-in-right {
+  animation: m-fade-right var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+.m-in-left {
+  animation: m-fade-left var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+.m-in-scale {
+  animation: m-fade-scale var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+.m-fade {
+  animation: m-fade var(--motion-med, 200ms) var(--ease-out, ease) both;
+}
+
+/* .m-out: saída (fade + desce 6px) — use com `animationend` para remover do DOM */
+.m-out {
+  animation: m-fade-out var(--motion-fast, 120ms) var(--ease-in, ease) both;
+}
+
+/* Transição de página/seção: fade seco de --motion-fade (100ms em reduzido; 0ms normal = corte) */
+.m-page {
+  animation: m-fade var(--motion-fade, 0ms) linear both;
+}
+
+/* ---------- Stagger (sequência) ---------- */
+/* .m-stagger > *: cada filho entra em sequência; --m-i (índice) defina por estilo inline. */
+.m-stagger > * {
+  animation: m-fade-up var(--motion-med, 200ms) var(--ease-out, ease) both;
+  animation-delay: min(calc(var(--m-i, 0) * 40ms), 320ms);
+}
+/* Limita a lista a no máximo 8 passos animados (itens além disso entram juntos) */
+.m-stagger > *:nth-child(n + 9) {
+  animation-delay: min(8 * 40ms, 320ms);
+}
+
+/* ---------- Feedback ---------- */
+/* .m-pulse: acerto — escala 1 → 1.04 → 1 com --ease-pop (só feedback de acerto) */
+.m-pulse {
+  animation: m-pulse 240ms var(--ease-pop, ease) both;
+}
+/* .m-flash: troca de valor de número/cor breve */
+.m-flash {
+  animation: m-flash var(--motion-slow, 320ms) var(--ease-out, ease) both;
+}
+
+/* ---------- Loading / skeleton ---------- */
+/* .m-spin: rotação suave (ícone de carregando) */
+.m-spin {
+  animation: m-spin 800ms linear infinite;
+  transform-origin: center;
+}
+/* .m-skeleton: bloco cinza pulsante; use em elementos com --surface-2 */
+.m-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2, #1e1e27);
+  border-radius: var(--radius-sm, 8px);
+}
+.m-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--brand-wash, rgba(182, 152, 255, 0.12)), transparent);
+  transform: translateX(-100%);
+  animation: m-shimmer 1.4s ease-in-out infinite;
+}
+
+/* ---------- Barra de progresso animada ---------- */
+/* .m-progress: preenche de 0 a --m-v (0..1) com transform: scaleX (sem animar width) */
+.m-progress {
+  transform-origin: left center;
+  transform: scaleX(var(--m-v, 0));
+  transition: transform var(--motion-slow, 320ms) var(--ease-out, ease);
+}
+
+/* ---------- Scroll reveal (CSS + IntersectionObserver do App) ---------- */
+/* .m-reveal: estado inicial; `.m-reveal.is-in` entra quando visível */
+.m-reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--m-d-small), 0);
+  transition:
+    opacity var(--motion-slow, 320ms) var(--ease-out, ease),
+    transform var(--motion-slow, 320ms) var(--ease-out, ease);
+  transition-delay: var(--m-delay, 0ms);
+}
+.m-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Gráfico: barras/linhas crescem ---------- */
+/* .m-grow: element com transform-origin bottom; cresce de scaleY 0 → 1 */
+.m-grow {
+  transform-origin: bottom center;
+  animation: m-grow var(--motion-slow, 320ms) var(--ease-out, ease) both;
+  animation-delay: var(--m-delay, 0ms);
+}
+.m-draw {
+  stroke-dasharray: var(--m-len, 1000);
+  stroke-dashoffset: var(--m-len, 1000);
+  animation: m-draw 600ms var(--ease-out, ease) forwards;
+}
+
+/* ---------- Keyframes (todos só com transform/opacity) ---------- */
+@keyframes m-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--m-d-small), 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-up-med {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--m-d-med), 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-up-large {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--m-d-large), 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-right-large {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--m-d-large), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--m-d-small) * -1), 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-right {
+  /* entra pela esquerda (avanço: conteúdo sobe da direita = translateX negativo) */
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--m-d-med) * -1), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-left {
+  /* entra pela direita (deslocamento lateral grande) */
+  from {
+    opacity: 0;
+    transform: translate3d(var(--m-d-med), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes m-fade-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, var(--m-d-nudge), 0);
+  }
+}
+@keyframes m-pulse {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes m-flash {
+  0% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes m-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes m-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes m-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- Reduced motion (SO ou data-motion="reduced") ---------- */
+/* O bloco do agente 03 já zera as durações via tokens; aqui também cortamos
+   translação/escala e deixamos o estado final visível, para nada "sumir". */
+@media (prefers-reduced-motion: reduce) {
+  .m-in,
+  .m-in-out,
+  .m-in-page,
+  .m-in-page-right,
+  .m-in-down,
+  .m-in-right,
+  .m-in-left,
+  .m-in-scale,
+  .m-out,
+  .m-stagger > *,
+  .m-pulse,
+  .m-flash,
+  .m-grow,
+  .m-draw {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .m-skeleton::after {
+    animation: none;
+    display: none;
+  }
+  .m-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .m-page {
+    animation: m-fade var(--motion-fade, 100ms) linear both; /* fade seco permitido */
+  }
+  .m-spin {
+    /* ícone de carregando vira estático; o texto ("Executando…") já informa o estado */
+    animation: none;
+  }
+  .m-progress {
+    transition: none;
+  }
+}
+
+/* Preferência do perfil (agente 18): data-motion="reduced" no <html> */
+:root[data-motion="reduced"] .m-in,
+:root[data-motion="reduced"] .m-in-out,
+:root[data-motion="reduced"] .m-in-page,
+:root[data-motion="reduced"] .m-in-page-right,
+:root[data-motion="reduced"] .m-in-down,
+:root[data-motion="reduced"] .m-in-right,
+:root[data-motion="reduced"] .m-in-left,
+:root[data-motion="reduced"] .m-in-scale,
+:root[data-motion="reduced"] .m-out,
+:root[data-motion="reduced"] .m-stagger > *,
+:root[data-motion="reduced"] .m-pulse,
+:root[data-motion="reduced"] .m-flash,
+:root[data-motion="reduced"] .m-grow,
+:root[data-motion="reduced"] .m-draw {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+:root[data-motion="reduced"] .m-skeleton::after {
+  animation: none;
+  display: none;
+}
+:root[data-motion="reduced"] .m-reveal {
+  opacity: 1 !important;
+  transform: none !important;
+}
+:root[data-motion="reduced"] .m-spin {
+  animation: none;
+}
