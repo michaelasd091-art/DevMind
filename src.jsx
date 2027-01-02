@@ -1,4 +1,4 @@
-import React, { useState as state, useEffect } from "react";
+import React, { useState as state, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   House,
@@ -10,7 +10,6 @@ import {
   ChevronDown,
   CalendarDays,
   Target,
-  Clock,
   ChartNoAxesColumn,
   Zap,
   ArrowRight,
@@ -28,6 +27,17 @@ import {
   X,
   BookOpen,
   CodeXml,
+  Sun,
+  Sunrise,
+  Sunset,
+  Moon,
+  Trophy,
+  Timer,
+  ArrowUpRight,
+  Rocket,
+  Footprints,
+  ListChecks,
+  TrendingUp,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
@@ -38,6 +48,13 @@ import { tracks, lessons, projects, lessonFor, groups, modules } from "./data";
 import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
 import Pixel from "./Pixel";
+import {
+  stagger,
+  countUp,
+  playWhenVisible,
+  motionReduced,
+  prepareEnter,
+} from "./motion.js";
 const nav = [
   ["Início", House],
   ["Trilhas", Layers],
@@ -63,6 +80,119 @@ const dateStr = () =>
     .replace(/^./, (s) => s.toUpperCase());
 const week = () =>
   Array.from({ length: 7 }, (_, i) => day(i - ((new Date().getDay() + 6) % 7)));
+
+/* ===== AGENTE 07 — Dashboard em Bento Grid =====
+ * Helpers de apresentação da tela Início. Tudo é derivado dos dados reais do
+ * estudo (`s`), sem estado paralelo. */
+
+// Agrega lições e projetos: [acertos, total] para os últimos `days` dias (ou tudo se 0).
+function winStats(s, days = 0) {
+  const cut = days ? day(-(days - 1)) : "";
+  const all = [
+    ...s.attempts.map((a) => ({ ...a, project: !!a.project, attempt: true })),
+    ...(s.practice || []).map((p) => ({ ...p, project: false, attempt: false })),
+  ].filter((a) => !cut || a.date >= cut);
+  const ok = all.filter((a) => a.ok).length;
+  return { ok, total: all.length, rate: all.length ? Math.round((ok * 100) / all.length) : null };
+}
+
+// Momento do dia → saudação + ícone + dica do mascote (estado do Pixel válido).
+function greetFor(hour) {
+  if (hour >= 5 && hour < 12)
+    return { text: "Bom dia", Icon: Sunrise, estado: "cumprimentar", tom: "manhã" };
+  if (hour >= 12 && hour < 18)
+    return { text: "Boa tarde", Icon: Sun, estado: "observar", tom: "tarde" };
+  if (hour >= 18 && hour < 24)
+    return { text: "Boa noite", Icon: Sunset, estado: "pensar", tom: "noite" };
+  return { text: "Boa madrugada", Icon: Moon, estado: "flutuar", tom: "madrugada" };
+}
+
+// Relógio com atualização a cada minuto (a saudação muda sozinha se o dia virar com a aba aberta).
+function useNow() {
+  const [now, save] = state(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => save(new Date()), 60000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+// Desafio do dia: módulo de desafio estável para o dia atual (roda entre os 40 módulos).
+function dailyModule() {
+  const idxs = Object.keys(modules).map(Number);
+  if (!idxs.length) return null;
+  const d = new Date();
+  const doy = Math.floor(
+    (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000,
+  );
+  return modules[idxs[doy % idxs.length]];
+}
+
+// Barra de progresso animada de verdade: a largura é um transform (scaleX) que cresce uma
+// vez ao entrar na viewport, e o número ao lado usa countUp. Em movimento reduzido tudo
+// já nasce no valor final (sem transição).
+function ProgressBar({ value, max, label }) {
+  const pct = max ? Math.min(100, Math.max(0, Math.round((value * 100) / max))) : 0;
+  const fill = React.useRef(null);
+  const num = React.useRef(null);
+  useEffect(() => {
+    const el = fill.current;
+    const nEl = num.current;
+    if (!el || !nEl) return;
+    const to = `${pct / 100}`;
+    const txt = `${pct}%`;
+    if (motionReduced()) {
+      el.style.transform = `scaleX(${to})`;
+      nEl.textContent = txt;
+      return;
+    }
+    let stop = () => {};
+    stop = playWhenVisible(
+      el,
+      () => {
+        el.style.transform = `scaleX(${to})`;
+        if (typeof countUp === "function") {
+          countUp(nEl, { from: 0, to: pct, duration: 600, suffix: "%", format: (v) => Math.round(v) });
+        } else {
+          nEl.textContent = txt;
+        }
+      },
+      { threshold: 0.4 },
+    );
+    return () => stop();
+  }, [pct]);
+  return (
+    <div className="b-bar-wrap">
+      <div className="b-bar" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label}>
+        <i ref={fill} style={{ transform: "scaleX(0)" }} />
+      </div>
+      <b className="b-bar-pct" ref={num}>
+        {motionReduced() ? pct + "%" : "0%"}
+      </b>
+    </div>
+  );
+}
+
+// Número animado com countUp quando entra na viewport (reduzido: valor final direto).
+// O primeiro render mostra `from` (0) para o valor não "piscar" antes da contagem; em
+// movimento reduzido já nasce com o valor final.
+function Num({ value, suffix = "", from = 0, dur = 600 }) {
+  const ref = React.useRef(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let stop = () => {};
+    const run = () => countUp(node, { from, to: value, duration: dur, suffix });
+    if (motionReduced()) {
+      node.textContent = value.toLocaleString("pt-BR") + suffix;
+      return;
+    }
+    stop = playWhenVisible(node, run, { threshold: 0.4 });
+    return () => stop();
+  }, [value, suffix, from, dur]);
+  const shown = motionReduced() ? value : from;
+  return <span ref={ref}>{shown.toLocaleString("pt-BR") + suffix}</span>;
+}
 function streak(days) {
   let n = 0,
     i = days.includes(today()) ? 0 : 1;
@@ -341,41 +471,89 @@ function App() {
     );
   }
   function home() {
-    return (
-      <>
-        <div className="between greeting">
-          <div>
-            <h1>
-              Olá, {s.name}! <span className="hand">👋</span>
-            </h1>
-            <p>
-              {s.done.length
-                ? "Vamos continuar de onde você parou?"
-                : "Tudo pronto para aprender algo novo hoje?"}
-            </p>
-          </div>
-          <span className="date">
-            <CalendarDays />
-            {dateStr()}
-          </span>
+    return <BentoHome {...{ s, days, xp, due, mission, plan, pending, start, go, trackRow, order }} />;
+  }
+// ===== AGENTE 07 — Início em Bento Grid =====
+// Componente da tela Início: grade 1 coluna no celular; 2 a partir de 720px; 3 a partir de
+// 1080px (cartões .span2/.span3 ocupam faixas). Todos os dados vêm de `s` (estudo real):
+// missão do dia, sequência, meta semanal, revisar hoje, próximas lições, desafio do dia,
+// atalhos (laboratório/trilhas), estatísticas, projetos, recomendações e heatmap.
+function BentoHome({ s, days, xp, due, mission, plan, pending, start, go, trackRow, order }) {
+  const now = useNow();
+  const g = greetFor(now.getHours());
+  const grid = React.useRef(null);
+  // Desafio do dia: um módulo de desafio escolhido de forma estável pelo dia do ano.
+  const daily = dailyModule();
+  const n = streak(days);
+  // Mascote: cumprimenta ao abrir e depois assume o estado calmo do momento do dia.
+  const [mascot, setMascot] = state("cumprimentar");
+  useEffect(() => {
+    if (motionReduced()) {
+      setMascot(g.estado);
+      return;
+    }
+    const id = setTimeout(() => setMascot(g.estado), 1600);
+    return () => clearTimeout(id);
+  }, [g.estado]);
+  // Entrada em sequência dos cartões (uma única vez, ao montar a tela).
+  // prepareEnter esconde antes da pintura (sem "flash") e stagger solta cada cartão em sequência.
+  useLayoutEffect(() => {
+    const cards = Array.from(grid.current?.querySelectorAll(".bento-card") || []);
+    prepareEnter(cards, { distance: 12 });
+  }, []);
+  useEffect(() => {
+    const cards = Array.from(grid.current?.querySelectorAll(".bento-card") || []);
+    stagger(cards, { step: 40, max: 320, distance: 12 });
+  }, []);
+  const doneToday = days.includes(today());
+  const sub = s.current != null
+    ? "Você parou no meio de uma missão. Ela está logo abaixo."
+    : due.length
+      ? `Você tem ${due.length} ${due.length === 1 ? "revisão" : "revisões"} esperando por hoje.`
+      : doneToday
+        ? "Missão de hoje cumprida. Quer ir um pouco além?"
+        : s.done.length
+          ? "Que tal manter o ritmo com a missão de hoje?"
+          : "Tudo pronto para aprender algo novo? Vamos começar.";
+  const mood = n >= 3 ? "feliz" : n === 0 ? "confuso" : "normal";
+  const mist = g.tom === "noite" || g.tom === "madrugada" ? "🌙" : "👋";
+
+  return (
+    <div className="bento-home">
+      <div className="between greeting bento-greet">
+        <div>
+          <p className="b-when">
+            <g.Icon aria-hidden="true" /> {g.text} · {now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+          </p>
+          <h1 className="b-hi">
+            {g.text}, {s.name}! <span className="hand" aria-hidden="true">{mist}</span>
+          </h1>
+          <p className="b-sub-greet">{sub}</p>
         </div>
-        <section className="hero">
-          <div className="label">
-            <Target /> MISSÃO DO DIA
+        <span className="date">
+          <CalendarDays aria-hidden="true" />
+          {dateStr()}
+        </span>
+      </div>
+
+      <div className="bento-grid" ref={grid}>
+        {/* Missão do dia / continuar estudando */}
+        <section className="hero bento-card b-mission span2" aria-labelledby="bemo-missao">
+          <div className="bento-head">
+            <span className="label">
+              <Target /> {s.current != null ? "CONTINUE ESTUDANDO" : "MISSÃO DO DIA"}
+            </span>
           </div>
-          <h2>{mission.title}</h2>
+          <h2 id="bemo-missao">{mission.title}</h2>
           <p>{mission.desc}</p>
           <div className="meta">
             <span>
-              <Clock />
+              <Timer />
               15 min
             </span>
             <span>
               <ChartNoAxesColumn />
-              {mission.level ||
-                ([0, 3, 6, 9, 12, 15].includes(mission.id)
-                  ? "Fácil"
-                  : "Intermediário")}
+              {mission.level || ([0, 3, 6, 9, 12, 15].includes(mission.id) ? "Fácil" : "Intermediário")}
             </span>
             <span>
               <Zap />
@@ -391,22 +569,534 @@ function App() {
             <ArrowRight />
           </button>
         </section>
-        <div className="grid">
-          <section>
-            <div className="between sectionhead">
-              <h2>Trilhas de estudo</h2>
-              <button className="link" onClick={() => go("trilhas")}>
-                Ver todas <ArrowRight />
-              </button>
+
+        {/* Sequência (streak) */}
+        <section className="bento-card b-streak" aria-labelledby="bemo-streak">
+          <div className="between b-head">
+            <h3 id="bemo-streak" className="b-title">
+              <Flame aria-hidden="true" /> Sequência
+            </h3>
+            <span className={"chip" + (n ? " chip-flame" : "")}>
+              {n ? "em chamas" : "a chama hoje"}
+            </span>
+          </div>
+          <div className="b-streak-num">
+            <b>{n}</b>
+            <span>{n === 1 ? "dia seguido de estudo" : "dias seguidos de estudo"}</span>
+          </div>
+          <small className="b-muted">
+            {n
+              ? "Um acerto por dia mantém a chama acesa."
+              : "Faça um acerto hoje para acender a chama."}
+          </small>
+        </section>
+
+        {/* Meta semanal — anel */}
+        <section className="bento-card b-goal" aria-labelledby="bemo-goal">
+          <div className="between b-head">
+            <h3 id="bemo-goal" className="b-title">
+              <Footprints aria-hidden="true" /> Meta semanal
+            </h3>
+            <button className="link" onClick={() => go("perfil")} aria-label="Editar meta semanal">
+              <Pencil size={14} />
+            </button>
+          </div>
+          <GoalRing days={days} goal={s.goal} />
+        </section>
+
+        {/* Revisar hoje — revisões vencidas (due) */}
+        <section className="bento-card b-review" aria-labelledby="bemo-review">
+          <div className="between b-head">
+            <h3 id="bemo-review" className="b-title">
+              <History aria-hidden="true" /> Revisar hoje
+            </h3>
+            {due.length > 0 && (
+              <span className="chip chip-flame" aria-label={`${due.length} ${due.length === 1 ? "revisão vencida" : "revisões vencidas"}`}>
+                {due.length}
+              </span>
+            )}
+          </div>
+          <ReviewToday due={due} start={start} go={go} />
+        </section>
+
+        {/* Próximas lições */}
+        <section className="bento-card b-next" aria-labelledby="bemo-next">
+          <div className="between b-head">
+            <h3 id="bemo-next" className="b-title">
+              <BookOpen aria-hidden="true" /> Próximas lições
+            </h3>
+            <button className="link" onClick={() => go("trilhas")}>
+              Ver trilhas <ArrowRight />
+            </button>
+          </div>
+          <NextLessons pending={pending} start={start} go={go} />
+        </section>
+
+        {/* Desafio do dia — módulo de desafio estável pelo dia */}
+        <section className="bento-card b-daily" aria-labelledby="bemo-daily">
+          <div className="between b-head">
+            <h3 id="bemo-daily" className="b-title">
+              <CodeXml aria-hidden="true" /> Desafio do dia
+            </h3>
+          </div>
+          <DailyChallenge m={daily} go={go} />
+        </section>
+
+        {/* Atalhos — laboratório e trilhas */}
+        <section className="bento-card b-shortcuts" aria-label="Atalhos">
+          <h3 className="b-title">
+            <Zap aria-hidden="true" /> Atalhos
+          </h3>
+          <div className="b-shortcut-grid">
+            <button className="b-shortcut" onClick={() => go("laboratorio")} aria-label="Abrir o laboratório">
+              <span className="tile" style={{ "--accent": "var(--teal)" }}>
+                <FlaskConical />
+              </span>
+              <span>
+                <strong>Laboratório</strong>
+                <small>Rode seu código</small>
+              </span>
+            </button>
+            <button className="b-shortcut" onClick={() => go("trilhas")} aria-label="Abrir as trilhas de estudo">
+              <span className="tile" style={{ "--accent": "var(--brand)" }}>
+                <Layers />
+              </span>
+              <span>
+                <strong>Trilhas</strong>
+                <small>Todas as lições</small>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* Estatísticas com countUp */}
+        <section className="bento-card b-stats span2" aria-labelledby="bemo-stats">
+          <div className="between b-head">
+            <h3 id="bemo-stats" className="b-title">
+              <ChartNoAxesColumn aria-hidden="true" /> Estatísticas
+            </h3>
+            <button className="link" onClick={() => go("estatisticas")}>
+              Detalhes <ArrowRight />
+            </button>
+          </div>
+          <StatNumbers s={s} days={days} xp={xp} />
+        </section>
+
+        {/* Últimos projetos */}
+        <section className="bento-card b-projects" aria-labelledby="bemo-proj">
+          <div className="between b-head">
+            <h3 id="bemo-proj" className="b-title">
+              <Rocket aria-hidden="true" /> Últimos projetos
+            </h3>
+            <button className="link" onClick={() => go("projetos")}>
+              Todos <ArrowRight />
+            </button>
+          </div>
+          <RecentProjects s={s} go={go} />
+        </section>
+
+        {/* Recomendações do Orientador (services.js → priorities) */}
+        <section className="bento-card b-plan" aria-labelledby="bemo-plan">
+          <div className="between b-head">
+            <h3 id="bemo-plan" className="b-title">
+              <ListChecks aria-hidden="true" /> Para reforçar
+            </h3>
+            <button className="link" onClick={() => go("orientador")}>
+              Orientador <ArrowRight />
+            </button>
+          </div>
+          <PlanList plan={plan} start={start} />
+        </section>
+
+        {/* Nível */}
+        <section className="bento-card b-level" aria-labelledby="bemo-level">
+          <div className="between b-head">
+            <h3 id="bemo-level" className="b-title">
+              <Trophy aria-hidden="true" /> Seu nível
+            </h3>
+          </div>
+          <div className="level-row">
+            <div className="gem" aria-hidden="true">
+              <Pixel id={7} color="var(--brand)" size={34} />
             </div>
-            <div className="list">{order.slice(0, 3).map(trackRow)}</div>
-          </section>
-          {progress()}
+            <div className="grow">
+              <div className="between">
+                <strong>Nível {Math.floor(xp / 300) + 1}</strong>
+                <small>
+                  <b>{xp % 300}</b> / 300 XP
+                </small>
+              </div>
+              <ProgressBar value={xp % 300} max={300} label={`Progresso do nível: ${xp % 300} de 300 XP`} />
+            </div>
+          </div>
+        </section>
+
+        {/* Heatmap das últimas 5 semanas */}
+        <section className="bento-card b-heat span3" aria-labelledby="bemo-heat">
+          <div className="between b-head">
+            <h3 id="bemo-heat" className="b-title">
+              <TrendingUp aria-hidden="true" /> Últimas 5 semanas
+            </h3>
+            <small className="b-muted">Acertos por dia</small>
+          </div>
+          <Heatmap s={s} />
+        </section>
+
+        {/* Trilhas de estudo */}
+        <section className="bento-card b-tracks span2" aria-labelledby="bemo-tracks">
+          <div className="between b-head">
+            <h3 id="bemo-tracks" className="b-title">
+              <Layers aria-hidden="true" /> Trilhas de estudo
+            </h3>
+            <button className="link" onClick={() => go("trilhas")}>
+              Ver todas <ArrowRight />
+            </button>
+          </div>
+          <div className="list">{order.slice(0, 3).map(trackRow)}</div>
+        </section>
+
+        {/* Mascote contextual */}
+        <section className="bento-card b-mascot" aria-label="Mascote DevMind">
+          <div className="mascot-wrap">
+            <Pixel id={6} color="var(--brand)" size={64} estado={mascot} humor={mood} />
+          </div>
+          <p className="mascot-line">
+            {n >= 3
+              ? `Sequência de ${n} dias. O mascote está orgulhoso.`
+              : due.length
+                ? "Que tal revisar o que ficou para trás?"
+                : s.current != null
+                  ? "Sua missão continua te esperando."
+                  : "Um passo de cada vez. Qual é a missão de hoje?"}
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+// Anel da meta semanal: dias com acerto / meta. O traço é animado só por stroke-dashoffset
+// (keyframes `.m-draw` do AGENTE 04 adaptados em `b-ring-draw` para parar no valor real,
+// não em 100%); em movimento reduzido o anel já nasce preenchido no valor certo.
+function GoalRing({ days, goal }) {
+  const weekHits = week().filter((d) => days.includes(d)).length;
+  const pct = goal ? Math.round((weekHits * 100) / goal) : 0;
+  const size = 92, stroke = 9, r = (size - stroke) / 2, c = 2 * Math.PI * r, len = c.toFixed(1);
+  const fill = Math.min(1, goal ? weekHits / goal : 0);
+  const off = c * (1 - fill);
+  return (
+    <div className="goal-ring">
+      <div
+        className="ring"
+        style={{ width: size, height: size }}
+        role="img"
+        aria-label={`Meta semanal: ${weekHits} de ${goal} dias, ${pct}%`}
+      >
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+          <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" />
+          <circle
+            className={"ring-fill" + (motionReduced() ? "" : " m-draw")}
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            strokeWidth={stroke}
+            fill="none"
+            stroke="var(--amber)"
+            strokeLinecap="round"
+            strokeDasharray={len}
+            style={{ "--m-len": len, "--b-off": off, strokeDashoffset: off }}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        </svg>
+        <div className="ring-center">
+          <b>{pct}%</b>
         </div>
-      </>
+      </div>
+      <div className="grow">
+        <div className="between b-goal-top">
+          <span>
+            <b>{weekHits}</b> <small>de {goal} {goal === 1 ? "dia" : "dias"}</small>
+          </span>
+        </div>
+        <div className="week-dots" aria-hidden="true">
+          {week().map((d, i) => (
+            <span key={d} className={days.includes(d) ? "on" : d === today() ? "today" : ""}>
+              {"DSTQQSS".charAt((i + 1) % 7)}
+            </span>
+          ))}
+        </div>
+        <small className="b-muted">
+          {weekHits >= goal
+            ? "Meta da semana batida. Quer ir além?"
+            : `${goal - weekHits} ${goal - weekHits === 1 ? "dia" : "dias"} para bater a meta.`}
+        </small>
+      </div>
+    </div>
+  );
+}
+
+// Números com countUp (dispara ao entrar na viewport; em movimento reduzido, valor final).
+function StatNumbers({ s, days, xp }) {
+  const done = s.done.length, total = lessons.length;
+  const w = winStats(s, 7);
+  const weekHits = week().filter((d) => days.includes(d)).length;
+  const cards = [
+    { k: "XP total", v: xp, sub: `Nível ${Math.floor(xp / 300) + 1}` },
+    { k: "Lições", v: done, suffix: ` / ${total}`, sub: `${Math.round((done * 100) / total)}% do catálogo` },
+    { k: "Acertos na semana", v: w.ok, sub: w.rate == null ? "sem tentativas" : `${w.rate}% de acerto` },
+    { k: "Projetos", v: s.solved.length, suffix: ` / ${projects.length}`, sub: s.solved.length ? "Quer mais um?" : "Comece pelo primeiro" },
+    { k: "Dias ativos", v: weekHits, suffix: ` / ${s.goal}`, sub: "nesta semana" },
+  ];
+  return (
+    <div className="stat-grid">
+      {cards.map((c, i) => (
+        <div className="stat" key={c.k} style={{ "--accent": i === 0 ? "var(--amber)" : "var(--brand)" }}>
+          <small>{c.k}</small>
+          <b>
+            <Num value={c.v} suffix={c.suffix || ""} />
+          </b>
+          <small className="b-muted">{c.sub}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Últimos projetos: pessoais (com arquivos) e do catálogo com código salvo/resolvido.
+function RecentProjects({ s, go }) {
+  const catalog = projects
+    .map(([title, , , , , t], i) => ({ i, title, t }))
+    .filter((p) => s.solved.includes(p.i) || s.code[p.i] || s.code[p.i + "-py"] || s.code[p.i + "-js"])
+    .reverse();
+  const mine = Object.entries(s.projects).map(([id, p]) => ({ id, p })).reverse();
+  if (!catalog.length && !mine.length)
+    return (
+      <div className="empty">
+        <Pixel id={5} color="var(--brand)" size={28} />
+        <p>
+          Nenhum projeto ainda.{" "}
+          <button className="link" onClick={() => go("projetos")}>
+            Abrir projetos <ArrowRight />
+          </button>
+        </p>
+      </div>
     );
-  }
-  function content() {
+  return (
+    <ul className="plist">
+      {mine.slice(0, 3).map(({ id, p }) => {
+        const files = Object.entries(s.files).filter(([, f]) => f.project === id);
+        const last = files[files.length - 1];
+        return (
+          <li key={id}>
+            <button className="p-row" onClick={() => go(last ? "arquivo/" + last[0] : "projetos")}>
+              <span className="tile" style={{ "--accent": "var(--brand)" }}>
+                <FolderCode />
+              </span>
+              <span className="grow">
+                <strong>{p.name}</strong>
+                <small>{files.length} {files.length === 1 ? "arquivo" : "arquivos"} · seu projeto</small>
+              </span>
+              <ChevronRight />
+            </button>
+          </li>
+        );
+      })}
+      {catalog.slice(0, Math.max(0, 3 - Math.min(3, mine.length))).map(({ i, title, t }) => (
+        <li key={"c" + i}>
+          <button className="p-row" onClick={() => go("projeto/" + i)} style={{ "--accent": tracks[t][1] }}>
+            <span className="tile">
+              <SquareTerminal />
+            </span>
+            <span className="grow">
+              <strong>{title}</strong>
+              <small>
+                {tracks[t][0]} •{" "}
+                {s.solved.includes(i)
+                  ? "Concluído"
+                  : s.code[i] || s.code[i + "-py"] || s.code[i + "-js"]
+                    ? "Em andamento"
+                    : "Começar"}
+              </small>
+            </span>
+            <ChevronRight />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Recomendações do Orientador (services.js priorities) — até 3 temas.
+function PlanList({ plan, start }) {
+  if (!plan.length)
+    return (
+      <p className="b-hint">
+        Ainda sem sinais suficientes para recomendar. Termine uma missão ou importe seu histórico no Perfil.
+      </p>
+    );
+  return (
+    <ul className="plist">
+      {plan.slice(0, 3).map(({ topic, recent, errors }) => (
+        <li key={topic}>
+          <button className="p-row" onClick={() => start(topic)} style={{ "--accent": lessons[topic].color }}>
+            <span className="tile">
+              <BookOpen />
+            </span>
+            <span className="grow">
+              <strong>{lessons[topic].title}</strong>
+              <small>
+                {errors ? `${errors} ${errors === 1 ? "erro recente" : "erros recentes"}` : "ponto a reforçar"}
+              </small>
+            </span>
+            <ArrowUpRight />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Revisar hoje: lições com revisão vencida (due). Vazio = convite claro, sem drama.
+function ReviewToday({ due, start, go }) {
+  if (!due.length)
+    return (
+      <div className="empty">
+        <Check aria-hidden="true" />
+        <p>Nenhuma revisão pendente por hoje. Um acerto deixa a próxima revisão marcada.</p>
+      </div>
+    );
+  return (
+    <>
+      <ul className="plist">
+        {due.slice(0, 3).map((l) => (
+          <li key={l.id}>
+            <button
+              className="p-row"
+              onClick={() => start(l.id)}
+              aria-label={`Revisar ${l.title}`}
+              style={{ "--accent": l.color }}
+            >
+              <span className="tile">
+                <History />
+              </span>
+              <span className="grow">
+                <strong>{l.title}</strong>
+                <small>Revisão vencida · {l.track}</small>
+              </span>
+              <ChevronRight />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button className="link b-more" onClick={() => go("revisoes")}>
+        {due.length > 3 ? `Ver as ${due.length} revisões` : "Abrir revisões"} <ArrowRight />
+      </button>
+    </>
+  );
+}
+
+// Próximas lições: as primeiras pendentes (na ordem das trilhas com mais acerto).
+function NextLessons({ pending, start, go }) {
+  if (!pending.length)
+    return (
+      <div className="empty">
+        <Trophy aria-hidden="true" />
+        <p>
+          Você concluiu todas as lições do catálogo.{" "}
+          <button className="link" onClick={() => go("projetos")}>
+            Abrir projetos <ArrowRight />
+          </button>
+        </p>
+      </div>
+    );
+  return (
+    <ul className="plist">
+      {pending.slice(0, 3).map((l) => (
+        <li key={l.id}>
+          <button
+            className="p-row"
+            onClick={() => start(l.id)}
+            aria-label={`Começar ${l.title}`}
+            style={{ "--accent": l.color }}
+          >
+            <span className="tile">
+              <BookOpen />
+            </span>
+            <span className="grow">
+              <strong>{l.title}</strong>
+              <small>{l.track} · 15 min</small>
+            </span>
+            <ChevronRight />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Desafio do dia: um módulo de desafio estável pelo dia, com o enunciado e a ação "Praticar".
+function DailyChallenge({ m, go }) {
+  if (!m) return null;
+  return (
+    <div className="daily-body">
+      <div className="between">
+        <strong>{m.title}</strong>
+        <small className="b-muted">
+          {language(m.lang)} · {m.level}
+        </small>
+      </div>
+      <p className="b-hint">{m.lab.task}</p>
+      <button
+        className="primary b-daily-btn"
+        onClick={() => go("desafio/" + m.trackIndex)}
+        aria-label={`Praticar o desafio do dia: ${m.title}`}
+      >
+        Praticar no editor <ArrowRight />
+      </button>
+    </div>
+  );
+}
+
+// Mapa de calor: 35 dias terminando hoje, em grade de 7 colunas (domingo → sábado).
+// Intensidade por acertos do dia (0–4), só cor/opacidade (redução de movimento não afeta).
+function Heatmap({ s }) {
+  const dates = Array.from({ length: 35 }, (_, i) => day(i - 34));
+  const counts = dates.map((d) => s.attempts.filter((a) => a.ok && a.date === d).length);
+  const max = Math.max(1, ...counts);
+  const active = counts.filter((c) => c > 0).length;
+  const level = (n) => (n === 0 ? 0 : Math.min(4, 1 + Math.floor((n / max) * 3)));
+  const firstDow = new Date(dates[0] + "T00:00:00").getDay(); // 0 = domingo
+  return (
+    <div className="heat-wrap">
+      <div
+        className="heat"
+        role="img"
+        aria-label={`Mapa de calor das últimas 5 semanas: ${active} dias com acertos. Pico de ${max} ${max === 1 ? "acerto" : "acertos"} em um dia.`}
+      >
+        {Array.from({ length: firstDow }, (_, i) => (
+          <span key={"x" + i} className="ghost" aria-hidden="true" />
+        ))}
+        {dates.map((d, i) => (
+          <span
+            key={d}
+            className={"cell" + (d === today() ? " today" : "")}
+            data-level={level(counts[i])}
+            title={`${d.split("-").reverse().join("/")} · ${counts[i]} ${counts[i] === 1 ? "acerto" : "acertos"}`}
+          />
+        ))}
+      </div>
+      <div className="heat-legend" aria-hidden="true">
+        <small>menos</small>
+        {[0, 1, 2, 3, 4].map((l) => (
+          <i key={l} data-level={l} />
+        ))}
+        <small>mais</small>
+      </div>
+    </div>
+  );
+}
+
+function content() {
     if (
       (path === "pratica" && lessons[idx]?.example) ||
       (path === "desafio" && modules[idx]) ||
