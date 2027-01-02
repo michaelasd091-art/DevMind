@@ -80,6 +80,8 @@ import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
 import { announce } from "./micro";
 import Pixel from "./Pixel";
+import Training from "./Training";
+import {exercises,practiceFile} from "./training";
 import {version} from "./package.json";
 const nav = [
   ["Início", House],
@@ -698,7 +700,7 @@ function BentoHome({ s, days, xp, due, mission, plan, pending, start, go, trackR
           <h1 className="b-hi">
             {g.text}, {s.name}! <span className="hand" aria-hidden="true">{mist}</span>
           </h1>
-          <p className="b-sub-greet">{sub}</p>
+          {s.done.length>0 && <p className="b-sub-greet">{sub}</p>}
         </div>
         <span className="date">
           <CalendarDays aria-hidden="true" />
@@ -706,6 +708,7 @@ function BentoHome({ s, days, xp, due, mission, plan, pending, start, go, trackR
         </span>
       </div>
 
+      <Training {...{s,plan,go}}/>
       <div className="courses">
         {["py","js"].map(lang=>{
           const list=lessons.filter(l=>l.lang===lang && l.example)
@@ -1282,6 +1285,21 @@ function Heatmap({ s }) {
 }
 
 function content() {
+    if(path==="treinos")return <>{back()}<Training full initial={arg} {...{s,plan,go}}/></>
+    if(path==="treino"&&["py","js"].includes(arg)){
+      const ex=exercises.find(e=>e.id===page.split("/")[2])
+      if(ex){
+        const file=practiceFile(ex,arg)
+        return <>
+          {back("treinos/"+arg,"Todos os treinos")}
+          <Editor key={file.key} {...{file,s,update,result,status}}/>
+          <div className="actions">
+            <button className="link" onClick={()=>go("treino/"+(arg==="py"?"js":"py")+"/"+ex.id)}>Praticar em {arg==="py"?"JavaScript":"Python"}</button>
+            <button className="link" onClick={()=>go("treinos/"+arg)}>Escolher outro treino</button>
+          </div>
+        </>
+      }
+    }
     if (
       (path === "pratica" && lessons[idx]?.example) ||
       (path === "desafio" && modules[idx]) ||
@@ -1329,13 +1347,15 @@ function content() {
       return (
         <>
           {back()}
+          <Training {...{s,plan,go}}/>
           <Plan {...{ plan, s, go, start }} />
         </>
       );
     if (path === "editor")
       return (
         <>
-          {back("projetos", "Projetos")}
+          <div className="between">{back("projetos", "Projetos")}
+          <button className="link" onClick={()=>go("treinos/"+(s.language||"py"))}>Treinos guiados <Target/></button></div>
           <Editor {...{ s, update, result, status }} />
         </>
       );
@@ -1431,7 +1451,8 @@ function content() {
     if (path === "projeto" && projects[idx])
       return (
         <>
-          {back("projetos", "Projetos")}
+          <div className="between">{back("projetos", "Projetos")}
+          <button className="link" onClick={()=>go("treinos/"+(s.language||"py"))}>Treinos guiados <Target/></button></div>
           <Editor key={idx} {...{ s, idx, update, result, status }} />
         </>
       );

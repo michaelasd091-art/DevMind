@@ -217,12 +217,15 @@ const hints = [
 ];
 export function Editor({ s, idx, update, result, file, status }) {
   const free = idx == null;
-  const [title, desc, params, tests, hint] = projects[idx] || [
+  const drill = Boolean(file?.tests),
+    graded = drill || !free;
+  const [title, desc, params, projectTests, hint] = projects[idx] || [
     "Editor livre",
     "Execute trechos de Python ou JavaScript. Use print() ou console.log() para ver a saída. A primeira execução do Python pode levar alguns segundos.",
     "",
     [],
   ];
+  const tests = file?.tests ?? projectTests;
   const active = useRef();
   const [focus, setFocus] = useState(false);
   useEffect(() => () => active.current?.abort(), []);
@@ -269,7 +272,9 @@ export function Editor({ s, idx, update, result, file, status }) {
         idx,
         active.current.signal,
       );
-      const ok = items.every((i) => i.ok);
+      const ok =
+        items.length === (graded ? tests.length : 1) &&
+        items.every((i) => i.ok);
       update((s) => ({
         ...(ok && s.code[key] == null && !s.removed.includes(key)
           ? { code: { ...s.code, [key]: code } }
@@ -318,7 +323,8 @@ export function Editor({ s, idx, update, result, file, status }) {
       wait(false);
     }
   }
-  const ok = rows.every((r) => r.ok);
+  const ok =
+    rows.length === (graded ? tests.length : 1) && rows.every((r) => r.ok);
   return (
     <div className={"workbench " + (focus ? "zen" : "")}>
       {!focus && (
@@ -327,7 +333,38 @@ export function Editor({ s, idx, update, result, file, status }) {
           {file && (
             <>
               <p>{file.task}</p>
-              {file.initial && (
+              {drill && (
+                <p>
+                  Complete <code>resolver(x)</code> e use <code>return</code>.
+                </p>
+              )}
+              {drill && (
+                <div className="drill-tests">
+                  <details>
+                    <summary>Exemplo e pista</summary>
+                    <p>
+                      <code>
+                        {"resolver(" +
+                          JSON.stringify(tests[0][0]) +
+                          ") → " +
+                          JSON.stringify(tests[0][1])}
+                      </code>
+                    </p>
+                    <p>{file.hint}</p>
+                    {file.related && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          (location.hash = "missao/" + file.related.id)
+                        }
+                      >
+                        Estudar {file.related.uid} · {file.related.title}
+                      </button>
+                    )}
+                  </details>
+                </div>
+              )}
+              {file.initial && !drill && (
                 <details>
                   <summary>Comparar com o exemplo original</summary>
                   <pre>{file.initial}</pre>
@@ -377,7 +414,10 @@ export function Editor({ s, idx, update, result, file, status }) {
           problem={rows.find((row) => row.error)}
         />
         <div className="actions">
-          <small className={busy ? "mi-loading" : ""} role={busy ? "status" : undefined}>
+          <small
+            className={busy ? "mi-loading" : ""}
+            role={busy ? "status" : undefined}
+          >
             {busy && <LoaderCircle />}
             {busy ? "Executando…" : py ? "Python 3 · local" : "QuickJS · local"}
           </small>
@@ -389,7 +429,7 @@ export function Editor({ s, idx, update, result, file, status }) {
             ) : (
               <button className="primary" onClick={test}>
                 <Play />
-                {free ? "Executar código" : "Executar testes"}
+                {graded ? "Executar testes" : "Executar código"}
               </button>
             )}
           </div>
@@ -400,10 +440,20 @@ export function Editor({ s, idx, update, result, file, status }) {
           </p>
         )}
         {rows.length > 0 && (
-          <div key={rows.length + "-" + ok} role="status" className="output m-in">
+          <div
+            key={rows.length + "-" + ok}
+            role="status"
+            className="output m-in"
+          >
             <h3>
-              {ok ? (free ? "Saída" : "Projeto concluído!") : "Vamos corrigir"}
-              {!free &&
+              {ok
+                ? drill
+                  ? "Treino concluído!"
+                  : free
+                    ? "Saída"
+                    : "Projeto concluído!"
+                : "Vamos corrigir"}
+              {graded &&
                 " · " +
                   rows.filter((r) => r.ok).length +
                   "/" +
@@ -416,7 +466,7 @@ export function Editor({ s, idx, update, result, file, status }) {
                   <code>
                     {r.line ? "Linha " + r.line + " • " : ""}
                     {r.error ||
-                      (free
+                      (!graded
                         ? r.actual
                         : r.call +
                           " → " +
@@ -427,7 +477,8 @@ export function Editor({ s, idx, update, result, file, status }) {
                 {r.tip && <p>{r.tip}</p>}
               </div>
             ))}
-            {!ok && !free && (
+            {!ok && drill && <p>{file.hint}</p>}
+            {!ok && graded && (
               <p>
                 Compare o primeiro caso que falhou com o retorno da sua função.
                 Use{" "}

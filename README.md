@@ -10,6 +10,14 @@
   <img src="docs/laboratorio.png" width="30%" alt="Busca binária explicada passo a passo no laboratório" />
 </p>
 
+## Prévia Android 2.0.0-preview.1
+
+A branch original da 2.0 em `50a98a9` continha testes e documentação sobre a base 1.2. Para manter as 418 lições, esta prévia foi implementada sobre a 1.4 revisada em `19b7540`. O número de versão interno é 6.
+
+No Início, toque em **Treinar agora** para abrir a sugestão do orientador ou em **Ver treinos** para escolher a linguagem. Há 12 exercícios por linguagem com quatro verificações cada. Os rascunhos dos treinos e do editor livre ficam separados. Os treinos não afetam o XP das lições e dos três projetos.
+
+Os pacotes desta revisão são offline e não ativam contas. Faça backup em Perfil antes de instalar a atualização. O Android normalmente impede instalar um pacote de código de versão inferior sobre um superior. [Verificações dos APKs](docs/ANDROID-PREVIAS.md).
+
 ## Android 1.4.0 em teste
 
 A tela inicial mostra a versão, 418 lições e atalhos para Python, JavaScript e projetos. Em **Trilhas**, escolha entre lista e mapa. As lições têm três etapas. O desafio do módulo abre um arquivo separado do rascunho da lição.

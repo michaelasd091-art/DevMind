@@ -1,6 +1,6 @@
 {
   "name": "devmind",
-  "version": "1.4.0",
+  "version": "2.0.0-preview.1",
   "description": "IDE offline para aprender Python e JavaScript no Android",
   "main": "index.js",
   "scripts": {
@@ -15,6 +15,7 @@
     "test:catalog": "node verify-catalog.mjs",
     "test:curriculum": "node catalog-ui.mjs",
     "test:workers": "node worker-test.mjs",
+    "test:training": "node test-training.mjs",
     "test:db": "node supabase/tests/database.mjs && node supabase/tests/queue.mjs"
   },
   "keywords": [],

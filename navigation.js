@@ -139,6 +139,7 @@ export function sectionOf(route) {
   if (path === "missao" || path === "trilha" || path === "pratica" || path === "desafio")
     return "trilhas";
   if (path === "projeto" || path === "arquivo") return "projetos";
+  if (path === "treinos" || path === "treino") return "editor";
   if (path === "estatisticas") return "inicio";
   return path;
 }

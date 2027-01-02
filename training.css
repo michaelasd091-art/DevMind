@@ -1,0 +1,106 @@
+.drill-card {
+  --brand: #85e9d8;
+  --cta: #89efde;
+  --cta-ink: #092b29;
+  margin: 0 0 16px;
+  background:
+    radial-gradient(ellipse at 98% 40%, #21545b 0, transparent 59%),
+    linear-gradient(110deg, #133534, #152337);
+  border: 1px solid #306163;
+  border-radius: 18px;
+  padding: 20px;
+  color: #f3fbfc;
+  overflow-wrap: anywhere;
+}
+.drill-card .label,
+.drill-card .link {
+  color: #93f4e5;
+}
+.drill-card .label {
+  font-size: 11px;
+  letter-spacing: 1.1px;
+  gap: 6px;
+}
+.drill-card small {
+  font-size: 12px;
+  color: #d3eae9;
+}
+.drill-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 16px 0;
+}
+.drill-main .pdm {
+  flex-shrink: 0;
+}
+.drill-main h2 {
+  font-size: clamp(23px, 4.6vw, 31px);
+  margin: 0 0 5px;
+}
+.drill-main p {
+  color: #c1dddc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.drill-card .actions,
+.drill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin: 0;
+}
+.drill-tabs {
+  margin: 16px 0;
+}
+.drill-card .actions button {
+  min-height: 46px;
+  font-size: 14px;
+}
+.drill-card .actions .primary {
+  background: #89efde;
+  color: #072f2c;
+  padding: 10px 16px;
+}
+.drill-card .actions .primary:hover {
+  background: #aff9ee;
+}
+.drill-tests pre {
+  font-size: 13px;
+}
+.drill-tests summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.drill-tests code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.drill-tests .link {
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .drill-card {
+    padding: 16px;
+  }
+  .drill-card .actions {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .drill-card .actions button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .drill-card .actions .primary {
+    padding: 10px 12px;
+  }
+  .drill-card .between {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .drill-main {
+    margin: 12px 0;
+  }
+}
