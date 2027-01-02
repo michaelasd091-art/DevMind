@@ -1,4 +1,4 @@
-import React, { useState as state, useEffect } from "react";
+import React, { useState as state, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   House,
@@ -28,7 +28,30 @@ import {
   X,
   BookOpen,
   CodeXml,
+  PanelLeft,
+  PanelLeftClose,
+  Search,
+  Command,
+  CornerDownLeft,
+  ArrowUp,
+  ArrowDown,
+  SunMoon,
 } from "lucide-react";
+import { flushSync, createPortal } from "react-dom";
+import { animateIn, motionReduced, pulse } from "./motion.js";
+import {
+  SECTIONS,
+  DOCK,
+  sectionOf,
+  directionFor,
+  createHistory,
+  effectiveTheme,
+  toggleTheme,
+  restoreTheme,
+  viewTransitionAvailable,
+  paletteItems,
+  searchPalette,
+} from "./navigation.js";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
@@ -39,7 +62,6 @@ import { Coach, Plan, HistoryImport, Editor } from "./Coach";
 import { priorities } from "./services";
 import { announce } from "./micro";
 import Pixel from "./Pixel";
-import { animateIn, pulse } from "./motion.js";
 const nav = [
   ["Início", House],
   ["Trilhas", Layers],
@@ -48,6 +70,51 @@ const nav = [
   ["Revisões", History],
   ["Orientador", BrainCircuit],
 ];
+/* AGENTE 08 — ícones das seções (sidebar) e do dock, indexados pelo slug que
+ * vem de navigation.js (SECTIONS/DOCK). Mantém uma única fonte de navegação. */
+const sectionIcons = {
+  House,
+  Layers,
+  FlaskConical,
+  FolderCode,
+  History,
+  BrainCircuit,
+  CodeXml,
+  User: SettingsIcon,
+};
+const paletteIcons = { BookOpen, Play, FlaskConical, SunMoon, House, CodeXml };
+/* Atalho exibido no botão/paleta: ⌘K no Mac, Ctrl+K nos demais. */
+const isMac =
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || "");
+const shortcutLabel = isMac ? "⌘K" : "Ctrl K";
+/* Preferência da sidebar (recolhida ou não) e aba ativa do dock persistidas. */
+const SIDE_KEY = "devmind-side";
+const readSaved = (k, fallback) => {
+  try {
+    const v = localStorage.getItem(k);
+    return v == null ? fallback : JSON.parse(v);
+  } catch {
+    return fallback;
+  }
+};
+const savePref = (k, v) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {}
+};
+/* Direção da troca de rota para a transição (navigation.js decide por profundidade
+ * e histórico; aqui só completamos o caso "avanço de lição": mesma seção com índice
+ * numérico maior entra da direita, menor volta da esquerda). */
+function routeDir(from, to, history) {
+  const [fa, fi] = String(from).split("/");
+  const [ta, ti] = String(to).split("/");
+  if (fa === ta && fa && fi !== ti && fi !== undefined && ti !== undefined) {
+    const a = Number(fi),
+      b = Number(ti);
+    if (!Number.isNaN(a) && !Number.isNaN(b)) return b > a ? "forward" : "back";
+  }
+  return directionFor(from, to, history);
+}
 const key = "devmind-v1";
 const day = (delta = 0, now = new Date()) => {
   const d = new Date(now);
@@ -103,6 +170,60 @@ function App() {
   const [page, route] = state(location.hash.slice(1) || "inicio"),
     [menu, toggle] = state(false);
   const [plan, rank] = state([]);
+  /* AGENTE 08 — navegação e transições ------------------------------------
+   * - side: sidebar recolhida (≥961px), persistida em localStorage;
+   * - cmd: Command Palette aberta (Ctrl/Cmd+K);
+   * - dirRef: direção da última troca de rota ("forward" | "back" | "none"), em ref para
+   *   não re-renderizar; vai também para <html data-route-dir> (CSS das View Transitions);
+   * - histRef: pilha curta de rotas para decidir a direção;
+   * - vtRef: true quando a última troca já foi feita via View Transitions. */
+  const [side, setSide] = state(() => readSaved(SIDE_KEY, false));
+  const [cmd, setCmd] = state(false);
+  const histRef = useRef(null);
+  if (!histRef.current) histRef.current = createHistory();
+  const pageNow = useRef(page);
+  pageNow.current = page;
+  const dirRef = useRef("none");
+  const vtRef = useRef(false);
+  const firstRoute = useRef(true);
+  const pageBox = useRef(null);
+  function toggleSide() {
+    setSide((v) => {
+      const next = !v;
+      savePref(SIDE_KEY, next);
+      return next;
+    });
+  }
+  // Tema salvo (agente 08/navigation.js) + data-motion observado pelo motion.js
+  useEffect(() => {
+    restoreTheme();
+  }, []);
+  // Botão voltar do Android: fecha a Command Palette se estiver aberta (index.html cuida do resto).
+  useEffect(() => {
+    function onBack(ev) {
+      if (cmd) {
+        ev.preventDefault();
+        setCmd(false);
+      }
+    }
+    window.addEventListener("devmind-back", onBack);
+    return () => window.removeEventListener("devmind-back", onBack);
+  }, [cmd]);
+  // Atalho global Ctrl/Cmd+K (abre/fecha a paleta)
+  useEffect(() => {
+    function onKey(e) {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        setCmd((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  // Fecha a paleta ao trocar de rota (navegação pelo próprio resultado da busca)
+  useEffect(() => {
+    setCmd(false);
+  }, [page]);
   useEffect(() => {
     let active = true;
     if (!s.profile && !s.attempts.length && !s.practice?.length) {
@@ -138,9 +259,28 @@ function App() {
   }, [page]);
   useEffect(() => {
     function change() {
-      route(location.hash.slice(1) || "inicio");
-      toggle(false);
-      scrollTo(0, 0);
+      const next = location.hash.slice(1) || "inicio";
+      const from = pageNow.current;
+      // Direção da transição: avanço entra da direita, voltar da esquerda.
+      const d = routeDir(from, next, histRef.current.get());
+      dirRef.current = d;
+      histRef.current.push(from); // histórico = rotas deixadas para trás (para directionFor detectar "voltar")
+      // Troca de rota com View Transitions (fallback .m-page/animateIn abaixo).
+      const apply = () => {
+        route(next);
+        toggle(false);
+        scrollTo(0, 0);
+      };
+      if (viewTransitionAvailable()) {
+        vtRef.current = true;
+        // data-dir no main ANTIGO (capturado como "old") e no NOVO (via data-dir={dirRef.current}):
+        // o CSS escolhe o keyframe (entra da direita no avanço, da esquerda ao voltar).
+        if (pageBox.current) pageBox.current.dataset.dir = d;
+        document.startViewTransition(() => flushSync(apply));
+      } else {
+        vtRef.current = false;
+        apply();
+      }
     }
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
@@ -152,6 +292,32 @@ function App() {
     toggle(false);
     location.hash = to;
   }
+  // Anima a entrada do conteúdo quando a troca NÃO usou View Transitions
+  // (navegadores sem suporte ou reduced-motion → só fade .m-page, sem translação).
+  useEffect(() => {
+    if (firstRoute.current) {
+      firstRoute.current = false;
+      return;
+    }
+    const box = pageBox.current;
+    if (!box) return;
+    if (vtRef.current) {
+      vtRef.current = false;
+      return;
+    }
+    if (motionReduced()) {
+      box.classList.add("m-page");
+      return;
+    }
+    const d = dirRef.current;
+    const direction = d === "back" ? "right" : d === "forward" ? "left" : "up";
+    animateIn(box, {
+      direction,
+      distance: "large",
+      duration: "slow",
+      ease: "out",
+    });
+  }, [page]);
   const [path, arg] = page.split("/"),
     idx = Number(arg);
   const days = [...new Set(s.attempts.filter((a) => a.ok).map((a) => a.date))];
@@ -678,12 +844,10 @@ function App() {
     }
     return home();
   }
-  const active =
-    path === "missao" || path === "trilha"
-      ? "trilhas"
-      : path === "projeto"
-        ? "projetos"
-        : path;
+  /* Seção ativa (fonte única: sectionOf em navigation.js) e índice do dock
+   * para o indicador deslizante (-1 quando a rota não está no dock). */
+  const active = sectionOf(page);
+  const dockIndex = DOCK.findIndex((d) => d.slug === active);
   return (
     <>
       <header>
@@ -692,7 +856,7 @@ function App() {
             <Pixel id={7} color="#ab8aff" size={37} />
             DevMind
           </button>
-          <nav className={menu ? "open" : ""}>
+          <nav className={menu ? "open" : ""} aria-label="Seções">
             {nav.map(([name, Icon], i) => {
               const slug = [
                 "inicio",
@@ -706,9 +870,10 @@ function App() {
                 <button
                   key={slug}
                   className={active === slug ? "active" : ""}
+                  aria-current={active === slug ? "page" : undefined}
                   onClick={() => go(slug)}
                 >
-                  <Icon />
+                  <Icon aria-hidden="true" />
                   {name}
                   {i === 4 && due.length > 0 && <b>{due.length}</b>}
                 </button>
@@ -716,6 +881,17 @@ function App() {
             })}
           </nav>
           <div className="tools">
+            <button
+              className="cmd-trigger"
+              aria-label={"Buscar comandos e lições (" + shortcutLabel + ")"}
+              aria-haspopup="dialog"
+              title={"Buscar ou ir para… (" + shortcutLabel + ")"}
+              onClick={() => setCmd(true)}
+            >
+              <Search aria-hidden="true" />
+              <span className="cmd-trigger-label">Buscar</span>
+              <kbd aria-hidden="true">{shortcutLabel}</kbd>
+            </button>
             <button
               className="streak"
               title="Dias seguidos"
@@ -743,35 +919,105 @@ function App() {
           </div>
         </div>
       </header>
-      <main className={"wrap " + (path === "inicio" ? "" : "inner")}>
-        {blocked && (
-          <p>O armazenamento está indisponível. O progresso será temporário.</p>
-        )}
-        {store.id !== "guest" && (
-          <button className="sync" onClick={() => go("perfil")}>
-            {status} · Conta
-          </button>
-        )}
-        {content()}
-      </main>
-      <div className="dock">
-        {[
-          ["inicio", "Início", House],
-          ["trilhas", "Trilhas", Layers],
-          ["editor", "Editor", CodeXml],
-          ["orientador", "Orientador", BrainCircuit],
-          ["perfil", "Perfil", SettingsIcon],
-        ].map(([slug, title, Icon]) => (
+      <div className={"shell" + (side ? " side-collapsed" : "")}>
+        <aside className="side" aria-label="Navegação lateral">
           <button
-            key={slug}
-            className={slug === active ? "chosen" : ""}
-            onClick={() => go(slug)}
+            className="side-toggle"
+            onClick={toggleSide}
+            aria-expanded={!side}
+            aria-controls="side-nav"
+            aria-label={side ? "Expandir navegação" : "Recolher navegação"}
+            title={side ? "Expandir navegação" : "Recolher navegação"}
           >
-            <Icon />
-            {title}
+            {side ? (
+              <PanelLeft aria-hidden="true" />
+            ) : (
+              <PanelLeftClose aria-hidden="true" />
+            )}
           </button>
-        ))}
+          <nav id="side-nav" className="side-nav">
+            {SECTIONS.map((sec) => {
+              const Icon = sectionIcons[sec.icon] || House;
+              const on = active === sec.slug;
+              return (
+                <button
+                  key={sec.slug}
+                  className={"side-item" + (on ? " on" : "")}
+                  aria-current={on ? "page" : undefined}
+                  title={sec.title}
+                  onClick={() => go(sec.slug)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span className="side-label">{sec.title}</span>
+                  {sec.slug === "revisoes" && due.length > 0 && (
+                    <b>{due.length}</b>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+          <button
+            className="side-item side-cmd"
+            onClick={() => setCmd(true)}
+            title={"Buscar ou ir para… (" + shortcutLabel + ")"}
+          >
+            <Search aria-hidden="true" />
+            <span className="side-label">Buscar</span>
+            <kbd aria-hidden="true">{shortcutLabel}</kbd>
+          </button>
+        </aside>
+        <main
+          key={page}
+          ref={pageBox}
+          data-dir={dirRef.current}
+          className={
+            "wrap page " + (path === "inicio" ? "" : "inner")
+          }
+        >
+          {blocked && (
+            <p>
+              O armazenamento está indisponível. O progresso será temporário.
+            </p>
+          )}
+          {store.id !== "guest" && (
+            <button className="sync" onClick={() => go("perfil")}>
+              {status} · Conta
+            </button>
+          )}
+          {content()}
+        </main>
       </div>
+      <div className="dock">
+        {dockIndex >= 0 && (
+          <span
+            className="dock-ind"
+            style={{ "--i": dockIndex }}
+            aria-hidden="true"
+          />
+        )}
+        {DOCK.map((d) => {
+          const Icon = sectionIcons[d.icon] || House;
+          const on = d.slug === active;
+          return (
+            <button
+              key={d.slug}
+              className={on ? "chosen" : ""}
+              aria-current={on ? "page" : undefined}
+              onClick={() => go(d.slug)}
+            >
+              <Icon aria-hidden="true" />
+              {d.title}
+            </button>
+          );
+        })}
+      </div>
+      {cmd && (
+        <CommandPalette
+          onClose={() => setCmd(false)}
+          go={go}
+          start={start}
+        />
+      )}
     </>
   );
 }
@@ -786,6 +1032,197 @@ const LESSON_HINT_STEPS = [
   ["Ver solução comentada", "Solução"],
 ];
 const LESSON_STAGES = ["conceito", "tentativa", "revisao"];
+/* AGENTE 08 — Command Palette (Ctrl/Cmd+K): busca comandos da seção e as
+ * lições do catálogo. navigation.js faz o item/filtro; aqui é só a camada de
+ * interface, foco, teclado e aria. Renderizada em portal para ficar fora do
+ * #root (que vira `inert` enquanto aberta). */
+function CommandPalette({ onClose, go, start }) {
+  const [query, setQuery] = state("");
+  const [sel, setSel] = state(0);
+  const inputRef = useRef(null);
+  const overlayRef = useRef(null);
+  const returnFocus = useRef(null);
+  const all = useMemo(
+    () => paletteItems({ data: { lessons, modules } }),
+    [],
+  );
+  const results = useMemo(() => searchPalette(all, query, 12), [all, query]);
+  const count = results.length;
+  const current = results[Math.min(sel, count - 1)] || null;
+  // Foco inicial no campo; devolve o foco ao elemento anterior ao fechar.
+  useEffect(() => {
+    returnFocus.current = document.activeElement;
+    const root = typeof document !== "undefined" && document.getElementById("root");
+    if (root) root.setAttribute("inert", "");
+    const t = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => {
+      clearTimeout(t);
+      if (root) root.removeAttribute("inert");
+      const back = returnFocus.current;
+      if (back && typeof back.focus === "function") back.focus();
+    };
+  }, []);
+  // Mantém o item selecionado visível na lista.
+  useEffect(() => {
+    const node = document.getElementById("cmdk-opt-" + sel);
+    if (node && node.scrollIntoView)
+      node.scrollIntoView({ block: "nearest" });
+  }, [sel]);
+  function run(item) {
+    if (!item) return;
+    if (item.kind === "lesson") start(item.lessonId);
+    else if (item.id === "action:lesson") go("trilhas");
+    else if (item.id === "action:run") go("editor");
+    else if (item.id === "action:lab") go("laboratorio");
+    else if (item.id === "action:theme") toggleTheme();
+    else if (item.id === "action:home") go("inicio");
+    onClose();
+  }
+  function keys(e) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (count) setSel((v) => (Math.min(v, count - 1) + 1) % count);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (count) setSel((v) => (Math.min(v, count - 1) - 1 + count) % count);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      run(current);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    } else if (e.key === "Tab") {
+      // Armadilha de foco: só o campo e o botão fechar ficam dentro do diálogo.
+      e.preventDefault();
+      const focusables = Array.from(
+        e.currentTarget.querySelectorAll("input, button:not([disabled])"),
+      );
+      if (!focusables.length) return;
+      const at = focusables.indexOf(document.activeElement);
+      const next = (at + (e.shiftKey ? -1 : 1) + focusables.length) % focusables.length;
+      focusables[next].focus();
+    }
+  }
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      className="cmdk-overlay"
+      ref={overlayRef}
+      onMouseDown={(e) => {
+        if (e.target === overlayRef.current) onClose();
+      }}
+    >
+      <div
+        className="cmdk"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Paleta de comandos"
+        onKeyDown={keys}
+      >
+        <div className="cmdk-head">
+          <Search aria-hidden="true" />
+          <input
+            ref={inputRef}
+            className="cmdk-input"
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cmdk-list"
+            aria-autocomplete="list"
+            aria-label="Buscar comandos e lições"
+            aria-activedescendant={current ? "cmdk-opt-" + sel : undefined}
+            autoComplete="off"
+            spellCheck="false"
+            placeholder="Buscar comando ou lição…"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSel(0);
+            }}
+          />
+          <button
+            className="cmdk-close"
+            aria-label="Fechar paleta de comandos"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        <ul id="cmdk-list" className="cmdk-list" role="listbox" aria-label="Resultados">
+          {count === 0 && (
+            <li className="cmdk-empty" role="presentation">
+              Nada com “{query}”. Tente outro termo.
+            </li>
+          )}
+          {results.map((item, i) => {
+            const isLesson = item.kind === "lesson";
+            const Icon = isLesson
+              ? BookOpen
+              : paletteIcons[(item.icon || "").split(" ")[0]] || Command;
+            const subtitle = isLesson
+              ? item.subtitle
+              : item.id === "action:theme"
+                ? "Tema atual: " +
+                  (effectiveTheme() === "light" ? "claro" : "escuro")
+                : item.subtitle;
+            return (
+              <li
+                key={item.id}
+                id={"cmdk-opt-" + i}
+                role="option"
+                aria-selected={i === sel}
+                className={"cmdk-item" + (i === sel ? " selected" : "")}
+                onMouseMove={() => {
+                  if (sel !== i) setSel(i);
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  run(item);
+                }}
+              >
+                <Icon aria-hidden="true" />
+                <span className="cmdk-text">
+                  <span className="cmdk-title">{item.title}</span>
+                  {subtitle && <small>{subtitle}</small>}
+                </span>
+                {i === sel && (
+                  <CornerDownLeft aria-hidden="true" className="cmdk-go" />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="cmdk-foot">
+          <span aria-hidden="true">
+            <kbd>
+              <ArrowUp />
+            </kbd>
+            <kbd>
+              <ArrowDown />
+            </kbd>{" "}
+            navegar
+          </span>
+          <span aria-hidden="true">
+            <kbd>
+              <CornerDownLeft />
+            </kbd>{" "}
+            abrir
+          </span>
+          <span aria-hidden="true">
+            <kbd>Esc</kbd> fechar
+          </span>
+        </div>
+        <p className="cmdk-live" role="status" aria-live="polite">
+          {count
+            ? sel + 1 + " de " + count + ": " + (current ? current.title : "")
+            : "Nenhum resultado para a busca."}
+        </p>
+      </div>
+    </div>,
+    document.body,
+  );
+}
 function Lesson({ lesson, result, go, done, next, start, s, update }) {
   const [l] = state(lesson);
   const { store } = React.useContext(Session);
